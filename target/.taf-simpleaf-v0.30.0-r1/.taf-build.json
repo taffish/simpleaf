@@ -1,0 +1,6 @@
+{
+  "artifact": "taf-simpleaf-v0.30.0-r1",
+  "schema": "taffish.build/v1",
+  "source_sha256": "7c08c694b0e0c36121bb4c35797ae6cf09a3ab1d02888808a20ecfc77230e13a",
+  "wrapper_sha256": "e4b8af601a717a4de7ac4d103d27e7f15cb3e3d9393ac3f37ae5dfedeebf773c"
+}

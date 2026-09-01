@@ -5,8 +5,8 @@ SIMPLEAF=/opt/simpleaf/bin/simpleaf
 PISCEM=/opt/simpleaf/bin/piscem
 ALEVIN_FRY=/opt/simpleaf/bin/alevin-fry
 MACS3=/opt/simpleaf/macs3/bin/macs3
-EXPECTED_SIMPLEAF=0.28.0
-EXPECTED_PISCEM=0.22.0
+EXPECTED_SIMPLEAF=0.30.0
+EXPECTED_PISCEM=0.23.0
 EXPECTED_ALEVIN_FRY=0.18.0
 EXPECTED_MACS3=3.0.4
 MODE=${1:-}
@@ -27,11 +27,16 @@ new_workdir() {
 }
 
 run_logged() {
-    log_file=$1
-    shift
-    if ! "$@" >"$log_file" 2>&1; then
-        cat "$log_file" >&2
-        return 1
+    stage=$1
+    log_file=$2
+    shift 2
+    if "$@" >"$log_file" 2>&1; then
+        :
+    else
+        status=$?
+        printf 'smoke-stage=%s exit=%s\n' "$stage" "$status" >&2
+        tail -n 200 "$log_file" >&2
+        return "$status"
     fi
 }
 
@@ -51,17 +56,17 @@ identity_check() {
         fail "unexpected alevin-fry version"
     "$MACS3" --version 2>&1 | grep -F "$EXPECTED_MACS3" >/dev/null
     RUST_LOG=warn "$SIMPLEAF" inspect >"${TMP_ROOT%/}/simpleaf-inspect-$$.json" 2>&1
-    grep -F '"simpleaf_version": "0.28.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
-    grep -F '"version": "0.22.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
+    grep -F '"simpleaf_version": "0.30.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
+    grep -F '"version": "0.23.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
     grep -F '"version": "0.18.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
     grep -F '"version": "3.0.4"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
-    grep -Fx 'upstream_commit=02851cc02a8bbad6ea84035b38b93555d694d2ec' \
+    grep -Fx 'upstream_commit=6abee7ed8e301b5a5f6968f14ef335e5bfb3a892' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'linux_amd64_asset_sha256=9fc55a8472a4a6ca3fb5f9d93cb836744e9a9db5337a24fd57c03a487702cc38' \
+    grep -Fx 'linux_amd64_asset_sha256=cf89d4e99dfc4703f47be0716476bba4b0b99d4827846a261517817bdef84ef4' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'linux_arm64_asset_sha256=8cb38756363f4ce819747fd0a7415a95a8a59fbad1a32527bf5a575ed70e38a9' \
+    grep -Fx 'linux_arm64_asset_sha256=1fa7bf2a22104d147d2b906e02d30ca3b1a470b38ab8063e515e2ec5b8186331' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'source_archive_sha256=6291a33bf2c4a624ec9e07810dda18e48b7160d0cf4c6fb954aad55c593cfb7e' \
+    grep -Fx 'source_archive_sha256=ec217f8aad89f154481042e730cb2c650f144296de625c6bf270715d16c1514e' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
     grep -Fx 'chemistry_registry_sha256=85d4ec8918f971787a28f59e05a037930f0090086bd7f406cbc3fc8d145ccc35' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
@@ -77,7 +82,11 @@ identity_check() {
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
     grep -Fx 'cargo_locked=yes' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
-    grep -Fx 'upstream_version=0.22.0' \
+    grep -Fx 'upstream_version=0.23.0' \
+        /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
+    grep -Fx 'upstream_commit=2331b20d2546a257a2de8bf9745a88a9b937081b' \
+        /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
+    grep -Fx 'source_archive_sha256=4fc265a2d4ab7752e74c2071d51b55f5cbacaf0069849fb1c036172411fb9ad1' \
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
     grep -Fx 'runtime_source=official source archive build' \
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
@@ -87,6 +96,8 @@ identity_check() {
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
     grep -Fx 'packed_seq_crate_sha256=5a3a89b413dff56614047583dad3cc5c4a61ad16a436a578dfaf8c214e98734a' \
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
+    grep -Fx 'piscem_index_compatibility=requires_rebuild_of_pre_0.23_indexes' \
+        /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
     case "$(uname -m)" in
         x86_64)
             grep -Fx 'target_arch=amd64' \
@@ -153,6 +164,7 @@ interfaces_check() {
     check_help '--cell-bc-confidence' "$SIMPLEAF" quant
     check_help '--collate-memory-limit' "$SIMPLEAF" quant
     check_help '--sample-bc-list' "$SIMPLEAF" multiplex-quant
+    check_help '--samples' "$SIMPLEAF" multiplex-quant
     check_help '--sample-bc-ori' "$SIMPLEAF" multiplex-quant
     check_help '--small-thresh' "$SIMPLEAF" multiplex-quant
     check_help '--sample-bc-correction' "$SIMPLEAF" multiplex-quant
@@ -205,9 +217,10 @@ registry_check() {
 index_check() {
     new_workdir
     mkdir -p "$work/rna-tmp" "$work/atac-tmp"
-    run_logged "$work/index.log" "$SIMPLEAF" index \
+    run_logged index-rna "$work/index.log" "$SIMPLEAF" index \
         --ref-seq "$work/ref.fa" \
         --output "$work/rna-index" \
+        --work-dir "$work/rna-work" \
         --threads 1 \
         --kmer-length 21 \
         --minimizer-length 15 \
@@ -219,7 +232,7 @@ index_check() {
     test -s "$work/rna-index/index/piscem_idx.ssi"
     test -s "$work/rna-index/index/piscem_idx.ssi.mphf"
     grep -F '"index_type": "piscem"' "$work/rna-index/index/simpleaf_index.json" >/dev/null
-    run_logged "$work/atac-index.log" "$SIMPLEAF" atac index \
+    run_logged index-atac "$work/atac-index.log" "$SIMPLEAF" atac index \
         --input "$work/ref.fa" \
         --output "$work/atac-index" \
         --work-dir "$work/atac-work" \
@@ -236,14 +249,15 @@ index_check() {
 
 quant_check() {
     new_workdir
-    run_logged "$work/index.log" "$SIMPLEAF" index \
+    run_logged quant-index "$work/index.log" "$SIMPLEAF" index \
         --ref-seq "$work/ref.fa" \
         --output "$work/index" \
+        --work-dir "$work/index-work" \
         --threads 1 \
         --kmer-length 21 \
         --minimizer-length 15 \
         --dict tiny
-    run_logged "$work/quant.log" "$SIMPLEAF" quant \
+    run_logged quant-run "$work/quant.log" "$SIMPLEAF" quant \
         --chemistry '1{b[16]u[12]x:}2{r:}' \
         --output "$work/quant" \
         --threads 1 \
@@ -286,7 +300,7 @@ quant_check() {
 
 workflow_check() {
     new_workdir
-    run_logged "$work/workflow.log" "$SIMPLEAF" workflow run \
+    run_logged workflow-run "$work/workflow.log" "$SIMPLEAF" workflow run \
         --manifest "$work/workflow.json"
     test -f "$work/workflow-out/executed.txt"
     test -s "$work/workflow-out/simpleaf_workflow_log.json"
@@ -297,7 +311,7 @@ workflow_check() {
 
 macs_check() {
     new_workdir
-    run_logged "$work/macs.log" "$MACS3" callpeak \
+    run_logged macs-callpeak "$work/macs.log" "$MACS3" callpeak \
         -t "$work/reads.bed" \
         -f BED \
         -g 1000 \

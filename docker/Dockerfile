@@ -64,10 +64,10 @@ RUN set -eux; \
 FROM rust:${RUST_VERSION}-slim-bookworm AS piscem-builder
 
 ARG RUST_VERSION
-ARG PISCEM_VERSION=0.22.0
-ARG PISCEM_TAG=v0.22.0
-ARG PISCEM_COMMIT=7a0228a3758ef8faf92a2d3847740cd59953a56c
-ARG PISCEM_SOURCE_SHA256=dfb1016fbffd98076c5e0515ed2306144f08e22ed062f117d60cf4933d99a4a2
+ARG PISCEM_VERSION=0.23.0
+ARG PISCEM_TAG=v0.23.0
+ARG PISCEM_COMMIT=2331b20d2546a257a2de8bf9745a88a9b937081b
+ARG PISCEM_SOURCE_SHA256=4fc265a2d4ab7752e74c2071d51b55f5cbacaf0069849fb1c036172411fb9ad1
 ARG PACKED_SEQ_VERSION=5.0.0
 ARG PACKED_SEQ_SHA256=5a3a89b413dff56614047583dad3cc5c4a61ad16a436a578dfaf8c214e98734a
 ARG TARGETARCH
@@ -151,16 +151,16 @@ RUN set -eux; \
 
 FROM debian:12-slim AS rust-assets
 
-ARG SIMPLEAF_VERSION=0.28.0
-ARG SIMPLEAF_TAG=v0.28.0
-ARG SIMPLEAF_COMMIT=02851cc02a8bbad6ea84035b38b93555d694d2ec
-ARG SIMPLEAF_SOURCE_SHA256=6291a33bf2c4a624ec9e07810dda18e48b7160d0cf4c6fb954aad55c593cfb7e
-ARG SIMPLEAF_AMD64_SHA256=9fc55a8472a4a6ca3fb5f9d93cb836744e9a9db5337a24fd57c03a487702cc38
-ARG SIMPLEAF_ARM64_SHA256=8cb38756363f4ce819747fd0a7415a95a8a59fbad1a32527bf5a575ed70e38a9
-ARG PISCEM_VERSION=0.22.0
-ARG PISCEM_TAG=v0.22.0
-ARG PISCEM_COMMIT=7a0228a3758ef8faf92a2d3847740cd59953a56c
-ARG PISCEM_SOURCE_SHA256=dfb1016fbffd98076c5e0515ed2306144f08e22ed062f117d60cf4933d99a4a2
+ARG SIMPLEAF_VERSION=0.30.0
+ARG SIMPLEAF_TAG=v0.30.0
+ARG SIMPLEAF_COMMIT=6abee7ed8e301b5a5f6968f14ef335e5bfb3a892
+ARG SIMPLEAF_SOURCE_SHA256=ec217f8aad89f154481042e730cb2c650f144296de625c6bf270715d16c1514e
+ARG SIMPLEAF_AMD64_SHA256=cf89d4e99dfc4703f47be0716476bba4b0b99d4827846a261517817bdef84ef4
+ARG SIMPLEAF_ARM64_SHA256=1fa7bf2a22104d147d2b906e02d30ca3b1a470b38ab8063e515e2ec5b8186331
+ARG PISCEM_VERSION=0.23.0
+ARG PISCEM_TAG=v0.23.0
+ARG PISCEM_COMMIT=2331b20d2546a257a2de8bf9745a88a9b937081b
+ARG PISCEM_SOURCE_SHA256=4fc265a2d4ab7752e74c2071d51b55f5cbacaf0069849fb1c036172411fb9ad1
 ARG ALEVIN_FRY_VERSION=0.18.0
 ARG ALEVIN_FRY_TAG=v0.18.0
 ARG ALEVIN_FRY_COMMIT=85d0732413c7fc6352fb55c4a7c151f1a07c29e2
@@ -270,6 +270,7 @@ RUN set -eux; \
       printf 'piscem_commit=%s\n' "${PISCEM_COMMIT}"; \
       printf 'piscem_runtime_source=official source archive build\n'; \
       printf 'piscem_source_archive_sha256=%s\n' "${PISCEM_SOURCE_SHA256}"; \
+      printf 'piscem_index_compatibility=requires_rebuild_of_pre_0.23_indexes\n'; \
       printf 'alevin_fry_version=%s\n' "${ALEVIN_FRY_VERSION}"; \
       printf 'alevin_fry_commit=%s\n' "${ALEVIN_FRY_COMMIT}"; \
       printf 'alevin_fry_runtime_source=official source archive build\n'; \
@@ -367,8 +368,8 @@ RUN set -eux; \
 
 FROM python:${PYTHON_VERSION}-slim-bookworm
 
-ARG SIMPLEAF_VERSION=0.28.0
-ARG PISCEM_VERSION=0.22.0
+ARG SIMPLEAF_VERSION=0.30.0
+ARG PISCEM_VERSION=0.23.0
 ARG ALEVIN_FRY_VERSION=0.18.0
 ARG MACS3_VERSION=3.0.4
 ARG TARGETARCH
@@ -401,7 +402,14 @@ RUN set -eux; \
         unzip \
         wget \
         zlib1g; \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf \
+        /var/lib/apt/lists/* \
+        /usr/local/lib/python3.10/site-packages/pip \
+        /usr/local/lib/python3.10/site-packages/pip-*.dist-info; \
+    rm -f \
+        /usr/local/bin/pip \
+        /usr/local/bin/pip3 \
+        /usr/local/bin/pip3.10
 
 COPY --from=rust-assets /opt/simpleaf /opt/simpleaf
 COPY --from=macs-builder /opt/simpleaf/macs3 /opt/simpleaf/macs3

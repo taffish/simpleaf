@@ -10,10 +10,10 @@ versioned chemistry and workflow registries are available offline.
 - Name: `simpleaf`
 - Command: `taf-simpleaf`
 - Kind: `tool`
-- TAFFISH version: `0.28.0-r1`
-- Container image: `ghcr.io/taffish/simpleaf:0.28.0-r1`
-- Upstream release: [`v0.28.0`](https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.28.0)
-- Upstream commit: `02851cc02a8bbad6ea84035b38b93555d694d2ec`
+- TAFFISH version: `0.30.0-r1`
+- Container image: `ghcr.io/taffish/simpleaf:0.30.0-r1`
+- Upstream release: [`v0.30.0`](https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.30.0)
+- Upstream commit: `6abee7ed8e301b5a5f6968f14ef335e5bfb3a892`
 - Native platforms: `linux/amd64`, `linux/arm64`
 - TAFFISH app license: `Apache-2.0`
 - Upstream license: `BSD-3-Clause`
@@ -22,10 +22,10 @@ The official architecture-specific simpleaf assets are pinned by SHA256:
 
 | Platform | Release asset SHA256 |
 | --- | --- |
-| `linux/amd64` | `9fc55a8472a4a6ca3fb5f9d93cb836744e9a9db5337a24fd57c03a487702cc38` |
-| `linux/arm64` | `8cb38756363f4ce819747fd0a7415a95a8a59fbad1a32527bf5a575ed70e38a9` |
+| `linux/amd64` | `cf89d4e99dfc4703f47be0716476bba4b0b99d4827846a261517817bdef84ef4` |
+| `linux/arm64` | `1fa7bf2a22104d147d2b906e02d30ca3b1a470b38ab8063e515e2ec5b8186331` |
 
-`piscem 0.22.0` and `alevin-fry 0.18.0` are built from their checksum-pinned
+`piscem 0.23.0` and `alevin-fry 0.18.0` are built from their checksum-pinned
 official source archives with their upstream `Cargo.lock` files and Rust
 `1.96.0`. Generic CPU baselines replace upstream release tuning so the images
 run on the full declared platform baseline. On `linux/amd64`, piscem's locked
@@ -45,18 +45,22 @@ app directory.
 
 ## Scope
 
-The app exposes the complete simpleaf `v0.28.0` command surface:
+The app exposes the complete simpleaf `v0.30.0` command surface:
 
 - direct, probe CSV, feature CSV, splici and spliceu reference indexing
 - standard sc/snRNA-seq mapping and quantification through piscem and
   alevin-fry
 - multiplexed quantification for 10x Flex and custom multi-barcode assays
+- registry-backed Flex sample selection and naming with `--samples`, preserving
+  every registered spelling of each selected sample barcode
 - scATAC-seq indexing, mapping, barcode processing, fragment output and MACS3
   peak calling
 - local chemistry lookup, addition, removal, cleanup and resource fetching
 - Jsonnet workflow listing, export, patching, execution, resume and step control
 - optional AnnData output supported by simpleaf's built-in Rust implementation
 - shared mapping/decompression budgets with explicit decoder and thread-policy controls
+- an earlier parallel-decoder engagement default for Flex probe mapping, with
+  caller-supplied thread policies still taking precedence
 - bounded piscem index scratch/RAM controls and optional positional RAD output
 - explicit tiny-cell thresholds and sample-barcode orientation for multiplex assays
 - deterministic cell/sample-barcode correction policy, neighbourhood and
@@ -66,22 +70,27 @@ Simpleaf workflows may name arbitrary external commands. The image provides
 the simpleaf RNA/ATAC stack and common shell/download utilities, but it cannot
 anticipate every executable named by a custom or future workflow template.
 
-Version 0.28.0 requires piscem 0.22.0 or newer and alevin-fry 0.18.0 or newer;
+Version 0.30.0 requires piscem 0.23.0 or newer and alevin-fry 0.18.0 or newer;
 `set-paths` rejects older binaries. Requests below two threads warn and are
 raised to two, then the effective count is used consistently across mapping,
 permit-list generation, collation or ATAC sorting, and quantification. Index
 builds default to an 8 GiB `--ram-limit-gib`; override it and `--tmp-dir`
 explicitly for local HPC scratch policies.
 
+**Index compatibility:** piscem 0.23.0 changed the on-disk index format. Indexes
+created by earlier piscem releases are not accepted by this image and must be
+rebuilt from their original reference inputs. Mapping and quantification
+commands do not convert an old index in place.
+
 ## Container Contents
 
 | Component | Version or snapshot | Purpose |
 | --- | --- | --- |
-| `simpleaf` | `0.28.0` | Orchestration, reference construction and registries |
-| `piscem` | `0.22.0` | RNA/ATAC index construction and mapping |
+| `simpleaf` | `0.30.0` | Orchestration, reference construction and registries |
+| `piscem` | `0.23.0` | RNA/ATAC index construction and mapping |
 | `alevin-fry` | `0.18.0` | Deterministic barcode correction, RAD processing and quantification |
 | `macs3` | `3.0.4` | Optional ATAC peak calling |
-| Chemistry registry | simpleaf `v0.28.0` | Geometry and remote resource definitions |
+| Chemistry registry | simpleaf `v0.30.0` | Geometry and remote resource definitions |
 | Protocol estuary | commit `3476e9fceca173cf8f31e1b921bf4d6fb409eb3c` | Offline workflow templates and Jsonnet utilities |
 
 The final image contains no compiler, Cargo registry, package-manager cache,
@@ -129,6 +138,7 @@ taf-simpleaf simpleaf index \
   --ref-seq transcripts.fa \
   --output index-out \
   --threads 8 \
+  --work-dir local-work \
   --tmp-dir local-sshash-scratch \
   --ram-limit-gib 8
 ```
@@ -189,7 +199,10 @@ This interface supports explicit or registry-derived geometry, cell and sample
 barcode lists, probe sets, reusable indexes, independent cell/sample correction
 controls, `--gpl-memory-limit`, `--gpl-tmp-dir`, `--collate-memory-limit`,
 `--sample-bc-ori`, `--small-thresh`, decoder controls and optional
-`--anndata-out`.
+`--anndata-out`. With a registry chemistry, `--samples samples.tsv` selects
+registry sample IDs and optionally renames them without manually transcribing
+their barcode spellings; it conflicts with `--sample-bc-list`. The one- or
+two-column TSV contains `registry_sample_id` and an optional output name.
 
 ## scATAC-seq
 
@@ -210,7 +223,7 @@ taf-simpleaf simpleaf atac process --help
 ```
 
 The processing path uses piscem for mapping and alevin-fry for barcode and
-fragment processing. Version 0.28.0 also forwards deterministic cell-barcode
+fragment processing. Simpleaf forwards deterministic cell-barcode
 correction controls. MACS3 is invoked only when `--call-peaks` is set; ordinary
 ATAC processing no longer requires it. This image still bundles MACS3 `3.0.4`
 for the opt-in peak-calling path. Supply an explicit unfiltered barcode list to
@@ -243,7 +256,10 @@ part of the immutable image provenance.
 Changes made by `chemistry add`, `chemistry remove`, `chemistry fetch`,
 `chemistry refresh`, `workflow refresh`, or `set-paths` live only in that
 container invocation unless `ALEVIN_FRY_HOME` points to a host-mounted
-directory. For a persistent Docker-backed home:
+directory. Create one host directory, then initialize and reuse it with the
+matching backend-specific runtime arguments.
+
+Docker:
 
 ```sh
 mkdir -p "$PWD/simpleaf-home"
@@ -255,10 +271,29 @@ TAFFISH_DOCKER_RUN_ARGS="-e ALEVIN_FRY_HOME=/simpleaf-home -v $PWD/simpleaf-home
   taf-simpleaf simpleaf inspect
 ```
 
-Keep the same mount and environment arguments for later commands. Podman uses
-the equivalent `TAFFISH_PODMAN_RUN_ARGS`. A fresh custom home contains program
-paths only after `set-paths`; copy or refresh chemistry/workflow registries if
-those features are needed there.
+Podman:
+
+```sh
+TAFFISH_CONTAINER_BACKEND=podman \
+TAFFISH_PODMAN_RUN_ARGS="-e ALEVIN_FRY_HOME=/simpleaf-home -v $PWD/simpleaf-home:/simpleaf-home" \
+  taf-simpleaf simpleaf set-paths
+```
+
+Apptainer:
+
+```sh
+TAFFISH_CONTAINER_BACKEND=apptainer \
+TAFFISH_APPTAINER_RUN_ARGS="--bind $PWD/simpleaf-home:/simpleaf-home --env ALEVIN_FRY_HOME=/simpleaf-home" \
+  taf-simpleaf simpleaf set-paths
+```
+
+Keep the same arguments for later commands. A fresh custom home contains
+program paths only after `set-paths`; it does not inherit the image's bundled
+chemistry or workflow snapshots. Keep the default home for those offline
+snapshots, or explicitly populate/refresh the custom home before using the
+related commands. A single administrator-managed directory can be mounted
+read-only for ordinary users after initialization, but users then cannot run
+commands that modify the home.
 
 ## Network And Resource Boundaries
 
@@ -270,10 +305,21 @@ used only when requested by operations such as:
 - automatic permit-list, sample-barcode or probe-set retrieval
 - external commands in a workflow that contact remote services
 
-The chemistry registry contains URLs and hashes or names, not all referenced
-data. To keep a run offline, provide permit lists, probe sets, indexes and
-other resources explicitly. No reference genome or biological database is
-bundled.
+The chemistry registry contains URLs and content identifiers, not the referenced
+permit lists, sample-barcode lists or probe sets. Those selectable resources
+are reusable and mechanically downloadable, but the registry does not state a
+resource license and several entries refer to vendor-originated data. TAFFISH
+therefore does not redistribute them or provide an automatic personal/system
+installer. `chemistry fetch` remains the upstream, opt-in network path; review
+the applicable resource terms before using or sharing its downloads.
+
+For an offline or audited run, obtain an authorized copy separately, preserve
+its provenance, and pass the local file explicitly with options such as
+`--unfiltered-pl`, `--explicit-pl`, `--sample-bc-list`, or `--probe-csv`. A
+system administrator may expose an authorized local copy read-only to all
+users, but TAFFISH cannot grant redistribution rights. User genomes,
+annotations, reads and generated indexes are project inputs rather than app
+resources. No reference genome or biological database is bundled.
 
 ## Inputs And Outputs
 
@@ -283,16 +329,21 @@ bundled.
 | Reference FASTA or probe/feature CSV | Direct index input |
 | Paired FASTQ files | Barcode/UMI and biological reads for RNA quantification |
 | Barcode/probe resources | Explicit local files or opt-in registry downloads |
+| Sample sheet TSV | Registry sample IDs and optional caller-assigned names for `--samples` |
 | `index_info.json`, `simpleaf_index_log.json` | Reference and index provenance |
 | `index/simpleaf_index.json` | Resolved piscem index metadata |
 | `af_map/` | Piscem mapping output, including RAD data |
 | `af_quant/alevin/` | Matrix Market counts and row/column labels |
 | `simpleaf_quant_log.json` | Mapping and quantification command provenance |
+| `sample_bc_list.derived.tsv` | Registry spellings selected and renamed by `--samples` |
+| `thread_policy.json` | Effective materialized Flex decoder policy |
 | `simpleaf_workflow_log.json` | Workflow execution status and timing |
 
 Keep JSON logs and matrix label files with the results. Fixture smoke tests
 verify packaging behavior; production chemistry selection, filtering,
 resolution and biological interpretation remain study-specific decisions.
+Do not reuse an index created by piscem earlier than 0.23.0; rebuild it and keep
+the new `index_info.json` and `simpleaf_index_log.json` with downstream results.
 
 ## Platform And Performance
 
@@ -315,6 +366,7 @@ The independent offline smoke suite checks:
 - every simpleaf command family plus companion-program interfaces
 - default and newly initialized `ALEVIN_FRY_HOME` configuration
 - offline chemistry lookup and workflow registry export
+- the Flex `--samples` and inline/path decoder-policy command interfaces
 - real direct-reference RNA and scATAC piscem index construction
 - real tiny paired-read mapping, permit-list processing, collation and RNA
   quantification through simpleaf, including positional RAD, decoder policy
@@ -333,7 +385,7 @@ workflow.
 - [Simpleaf documentation](https://combine-lab.github.io/simpleaf/)
 - [Alevin-fry tutorials](https://combine-lab.github.io/alevin-fry-tutorials/)
 - [Protocol estuary](https://github.com/COMBINE-lab/protocol-estuary)
-- [Release `v0.28.0`](https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.28.0)
+- [Release `v0.30.0`](https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.30.0)
 
 TAFFISH packaging code and documentation use Apache-2.0. Simpleaf, piscem,
 alevin-fry, MACS3 and protocol-estuary retain their upstream BSD-3-Clause
