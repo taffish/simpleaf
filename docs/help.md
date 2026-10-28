@@ -1,90 +1,87 @@
-simpleaf 0.30.0-r1
-
-Purpose:
-  Build single-cell references, quantify sc/snRNA-seq, process multiplex
-  assays and scATAC-seq, and execute simpleaf workflows.
+simpleaf 0.32.0-r1
 
 Usage:
   taf-simpleaf -- --help
   taf-simpleaf simpleaf <subcommand> [options]
-  Use the explicit "simpleaf" command before index, quant, atac, and other
-  subcommands; those subcommand names are not standalone executables.
+  Include the explicit "simpleaf" before index/quant/atac/workflow subcommands.
 
-Main tasks:
-  taf-simpleaf simpleaf index --help
-  taf-simpleaf simpleaf quant --help
+Index and quantify local inputs:
+  taf-simpleaf simpleaf index --ref-seq transcripts.fa --output index-out \
+    --threads 8 --tmp-dir scratch --ram-limit-gib 8
+  taf-simpleaf simpleaf quant --chemistry 10xv3 --index index-out/index \
+    --reads1 R1.fastq.gz --reads2 R2.fastq.gz --output quant-out \
+    --threads 8 --t2g-map t2g.tsv --unfiltered-pl barcodes.txt --umi-edit-dist 1
+
+Other tasks:
   taf-simpleaf simpleaf multiplex-quant --help
   taf-simpleaf simpleaf atac index --help
   taf-simpleaf simpleaf atac process --help
   taf-simpleaf simpleaf chemistry lookup --name 10xv3
-  taf-simpleaf simpleaf workflow run --manifest workflow.json
+  taf-simpleaf simpleaf workflow run --manifest "workflow.json"
+  For command-mode paths with spaces, preserve inner quotes: --output '"index out"'.
 
-Direct reference index:
-  taf-simpleaf simpleaf index \
-    --ref-seq transcripts.fa --output index-out --threads 8 \
-    --work-dir local-work --tmp-dir local-sshash-scratch --ram-limit-gib 8
+Migration:
+  Rebuild pre-piscem-0.24 indexes; old indexes are not converted in place.
+  Flex probe sets now default to per-probe counting and excluded-probe decoys.
+  --gene-level --excluded-probes ignore selects the earlier behavior.
+  --compress is lz4 by default; zstd and none are also supported.
+  --umi-edit-dist accepts 0/1; 1 with cr-like/cr-like-em is unsupported in USA.
 
-Paired 10x quantification:
-  taf-simpleaf simpleaf quant \
-    --chemistry 10xv3 --index index-out/index \
-    --reads1 sample_R1.fastq.gz --reads2 sample_R2.fastq.gz \
-    --output sample-quant --threads 8 --decoder auto \
-    --unfiltered-pl barcodes.txt --small-thresh 0
+Local/shared resources:
+  Supply authorized local permit, sample and probe files explicitly using
+  --unfiltered-pl/--explicit-pl, --sample-bc-list, --probe-set or --probe-csv.
+  No barcode/probe/genome data is included. Review each resource's own terms.
+  Install one fixed member (recipe format and licensing details: README):
+    TAFFISH_SIMPLEAF_RESOURCE_AUTO_MOUNT=0 taf-simpleaf simpleaf-resources \
+      --resource-root resources/0.32.0 --recipe recipe.json \
+      --source authorized-file.txt --license-file LICENSE.txt \
+      --confirm-license --dry-run
+  Remove --dry-run to install; --system-wide requires a shareable recipe.
+  Repeating the command verifies and reuses the same immutable member.
+  Set TAFFISH_SIMPLEAF_RESOURCE_PATH to the prepared root; select each file
+  with /simpleaf-resources/<member-id>/data in the upstream command.
+  Automatic search: ~/.local/share, /usr/local/share, /opt/taffish (README).
+  A broken root fails; TAFFISH_SIMPLEAF_RESOURCE_AUTO_MOUNT=0 disables discovery.
 
-Compatibility warning:
-  Piscem 0.23 changed the on-disk index format. Rebuild every index created by
-  an earlier piscem release; this app does not convert old indexes in place.
+Backend use (same CLI and shared-resource interface):
+  Docker:    TAFFISH_CONTAINER_BACKEND=docker taf-simpleaf simpleaf inspect
+  Podman:    TAFFISH_CONTAINER_BACKEND=podman taf-simpleaf simpleaf inspect
+  Apptainer: TAFFISH_CONTAINER_BACKEND=apptainer taf-simpleaf simpleaf inspect
+  Apptainer needs Linux and site permission for isolated networking.
+  Export only the selected backend's variable (R is the physical host directory):
+    Docker: TAFFISH_DOCKER_RUN_ARGS="--volume='$R:/simpleaf-resources:ro'"
+    Podman: TAFFISH_PODMAN_RUN_ARGS="--volume='$R:/simpleaf-resources:ro'"
+    Apptainer: TAFFISH_APPTAINER_RUN_ARGS="--bind='$R:/simpleaf-resources:ro'"
+  Set TAFFISH_SIMPLEAF_RESOURCE_AUTO_MOUNT=0 for manual binds; verify first.
 
-Permit lists, samples, and probes:
-  Use one permit-list strategy: --knee, --expect-cells, --forced-cells,
-  --explicit-pl, or --unfiltered-pl. Flex --samples SHEET selects registry IDs
-  and names while preserving spellings; it needs --chemistry and its registry
-  barcode file. Registry data is not bundled/license unstated. Offline, obtain
-  authorized local files and use --sample-bc-list/--probe-csv/permit options.
-
-Persistent configuration:
-  The bundled ALEVIN_FRY_HOME is ready but immutable/ephemeral. To initialize a
-  host directory, first run: mkdir -p "$PWD/simpleaf-home"
-
-  Docker:
-    TAFFISH_DOCKER_RUN_ARGS="-e ALEVIN_FRY_HOME=/simpleaf-home -v $PWD/simpleaf-home:/simpleaf-home" \
-      taf-simpleaf simpleaf set-paths
-  Podman:
-    TAFFISH_CONTAINER_BACKEND=podman \
-    TAFFISH_PODMAN_RUN_ARGS="-e ALEVIN_FRY_HOME=/simpleaf-home -v $PWD/simpleaf-home:/simpleaf-home" \
-      taf-simpleaf simpleaf set-paths
-  Apptainer:
-    TAFFISH_CONTAINER_BACKEND=apptainer \
-    TAFFISH_APPTAINER_RUN_ARGS="--bind $PWD/simpleaf-home:/simpleaf-home --env ALEVIN_FRY_HOME=/simpleaf-home" \
-      taf-simpleaf simpleaf set-paths
-  A fresh custom home contains program paths only, not the bundled chemistry
-  and workflow snapshots. Keep the default home for bundled offline data, or
-  explicitly populate/refresh the custom home before those commands; refresh
-  needs network. A read-only administrator copy can serve all users, but
-  chemistry add/remove/fetch/refresh then cannot write.
-
-Network boundary:
-  Explicit local indexing and quantification are offline. Chemistry/workflow
-  refresh, chemistry fetch, automatic assay-resource retrieval, and remote
-  workflow commands need network. Review resource terms before downloading or
-  sharing registry-listed data. No genome or biological database is bundled.
-
-Bundled runtime:
-  simpleaf 0.30.0, piscem 0.23.0, alevin-fry 0.18.0, MACS3 3.0.4;
-  native linux/amd64 and linux/arm64 images; CPU only; no GUI/service.
-  taf-simpleaf piscem --version
-  taf-simpleaf alevin-fry --version
-  taf-simpleaf macs3 --version
+Configuration and network:
+  Default networking is disabled. Missing local resources must be supplied;
+  the bundled ALEVIN_FRY_HOME is read-only configuration, not a writable cache.
+  For Flex caching or online setup, initialize a new, empty host directory:
+    mkdir simpleaf-home
+    taf-simpleaf cp -R /opt/simpleaf/home/. simpleaf-home/
+  Export only the selected backend's variable:
+    Docker: TAFFISH_DOCKER_RUN_ARGS="--volume='$PWD/simpleaf-home:/simpleaf-home' --env=ALEVIN_FRY_HOME=/simpleaf-home"
+    Podman: TAFFISH_PODMAN_RUN_ARGS="--volume='$PWD/simpleaf-home:/simpleaf-home' --env=ALEVIN_FRY_HOME=/simpleaf-home"
+    Apptainer: TAFFISH_APPTAINER_RUN_ARGS="--bind='$PWD/simpleaf-home:/simpleaf-home' --env=ALEVIN_FRY_HOME=/simpleaf-home"
+  Keep networking off for local Flex. Only for online setup enable
+  TAFFISH_SIMPLEAF_ALLOW_NETWORK=1; upstream dynamic downloads are not the
+  fixed-resource helper's validated inventory.
+  simpleaf-resources needs both --allow-network and the wrapper opt-in for
+  HTTPS setup. Interrupted/failed installation preserves a private diagnostic
+  stage; retry uses a new stage and never deletes installed members.
+  Shared installation needs Linux storage supporting atomic no-replace
+  rename; on unsupported host shares, install on Linux and copy verified data.
 
 Key outputs:
-  index_info.json, simpleaf_index_log.json, index/simpleaf_index.json
-  af_map/map.rad, matrices/labels, Flex derived sample/policy files, provenance
+  Index metadata, RAD mappings, count matrices and labels, execution logs.
+  --dump-molecules adds alevin/molecules.parquet; --probe-mtx adds probe counts.
 
 Wrapper options:
-  taf-simpleaf --help       Show this TAFFISH help.
-  taf-simpleaf --version    Show the TAFFISH wrapper version.
-  taf-simpleaf --compile    Print the generated wrapper shell.
-  taf-simpleaf -- --help    Pass --help to the default simpleaf command.
+  taf-simpleaf --help       This usage help.
+  taf-simpleaf --version    TAFFISH wrapper version.
+  taf-simpleaf --compile    Generated shell without running it.
+  taf-simpleaf -- --help    Upstream help.
 
-Documentation: https://combine-lab.github.io/simpleaf/
-License: TAFFISH Apache-2.0; bundled upstream components BSD-3-Clause.
+More help: https://github.com/taffish/simpleaf#readme
+Upstream: https://combine-lab.github.io/simpleaf/

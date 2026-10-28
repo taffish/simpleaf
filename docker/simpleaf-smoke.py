@@ -44,6 +44,22 @@ for index in range(160):
     read2.append((f"read{index}/2", transcript[offset : offset + 75]))
 write_fastq(root / "reads1.fastq", read1)
 write_fastq(root / "reads2.fastq", read2)
+write_fastq(root / "flex1.fastq", [(name, seq + "ACGT") for name, seq in read1])
+write_fastq(root / "barcodes.fastq", [(name, "AAAAAAAAAAAAAAAA") for name, _ in read2])
+atac1, atac2 = [], []
+for index in range(160):
+    reference = seq1 if index % 2 == 0 else seq2
+    offset = index % 20
+    atac1.append((f"read{index}/1", reference[offset:offset + 75]))
+    reverse = reference[offset + 120:offset + 195].translate(str.maketrans("ACGT", "TGCA"))[::-1]
+    atac2.append((f"read{index}/2", reverse))
+write_fastq(root / "atac1.fastq", atac1)
+write_fastq(root / "atac2.fastq", atac2)
+(root / "samples.tsv").write_text("ACGT\tACGT\tSynthetic\n", encoding="ascii")
+(root / "probes.csv").write_text(
+    "gene_id,probe_seq,probe_id,included,gene_name\n"
+    + f"geneA,{seq1},probeA,TRUE,GeneA\n"
+    + f"geneB,{seq2},probeB,TRUE,GeneB\n", encoding="ascii")
 
 bed_lines = []
 for index in range(80):

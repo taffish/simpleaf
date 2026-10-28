@@ -1,0 +1,10 @@
+.git
+.github
+target
+README.md
+release.md
+docs
+src/main.taf
+taffish.toml
+LICENSE
+*.log

@@ -5,14 +5,27 @@ SIMPLEAF=/opt/simpleaf/bin/simpleaf
 PISCEM=/opt/simpleaf/bin/piscem
 ALEVIN_FRY=/opt/simpleaf/bin/alevin-fry
 MACS3=/opt/simpleaf/macs3/bin/macs3
-EXPECTED_SIMPLEAF=0.30.0
-EXPECTED_PISCEM=0.23.0
-EXPECTED_ALEVIN_FRY=0.18.0
+EXPECTED_SIMPLEAF=0.32.0
+EXPECTED_PISCEM=0.24.0
+EXPECTED_ALEVIN_FRY=0.19.0
 EXPECTED_MACS3=3.0.4
 MODE=${1:-}
 TMP_ROOT=${2:-/tmp}
 
 mkdir -p "$TMP_ROOT"
+TMP_ROOT=$(mktemp -d "${TMP_ROOT%/}/taf-simpleaf-${MODE}.XXXXXXXX")
+finish() {
+    status=$?
+    if [ "$status" -ne 0 ]; then
+        printf 'simpleaf smoke mode=%s exit=%s; diagnostic log tails:\n' "$MODE" "$status" >&2
+        find "$TMP_ROOT" -type f -name '*.log' -exec tail -n 30 '{}' \; >&2
+    fi
+    rm -rf -- "$TMP_ROOT"
+    exit "$status"
+}
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 fail() {
     printf 'simpleaf smoke: %s\n' "$*" >&2
@@ -20,9 +33,7 @@ fail() {
 }
 
 new_workdir() {
-    work="${TMP_ROOT%/}/taf-simpleaf-${MODE}-$$"
-    rm -rf "$work"
-    mkdir -p "$work"
+    work=$(mktemp -d "$TMP_ROOT/work.XXXXXXXX")
     python /opt/simpleaf/share/testdata/simpleaf-smoke.py "$work"
 }
 
@@ -47,46 +58,62 @@ check_help() {
     grep -F -- "$marker" "$help_file" >/dev/null
 }
 
+assert_version() {
+    version_expected=$1
+    shift
+    if version_actual=$("$@" --version 2>&1); then
+        :
+    else
+        version_status=$?
+        fail "version command failed ($version_status): $*; output: $version_actual"
+    fi
+    [ "$version_actual" = "$version_expected" ] || \
+        fail "unexpected version for $*: expected '$version_expected', got '$version_actual'"
+    printf '%s\n' "$version_actual"
+}
+
+version_checks() {
+    # Keep the build gate light and share exact expectations with runtime checks.
+    assert_version "simpleaf ${EXPECTED_SIMPLEAF}" "$SIMPLEAF"
+    assert_version "piscem ${EXPECTED_PISCEM}" "$PISCEM"
+    assert_version "alevin-fry ${EXPECTED_ALEVIN_FRY}" "$ALEVIN_FRY"
+    assert_version "macs3 ${EXPECTED_MACS3}" "$MACS3"
+}
+
 identity_check() {
-    [ "$($SIMPLEAF --version 2>&1)" = "simpleaf ${EXPECTED_SIMPLEAF}" ] || \
-        fail "unexpected simpleaf version"
-    [ "$($PISCEM --version 2>&1)" = "piscem ${EXPECTED_PISCEM}" ] || \
-        fail "unexpected piscem version"
-    [ "$($ALEVIN_FRY --version 2>&1)" = "alevin-fry ${EXPECTED_ALEVIN_FRY}" ] || \
-        fail "unexpected alevin-fry version"
-    "$MACS3" --version 2>&1 | grep -F "$EXPECTED_MACS3" >/dev/null
+    version_checks
     RUST_LOG=warn "$SIMPLEAF" inspect >"${TMP_ROOT%/}/simpleaf-inspect-$$.json" 2>&1
-    grep -F '"simpleaf_version": "0.30.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
-    grep -F '"version": "0.23.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
-    grep -F '"version": "0.18.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
+    grep -F '"simpleaf_version": "0.32.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
+    grep -F '"version": "0.24.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
+    grep -F '"version": "0.19.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
     grep -F '"version": "3.0.4"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
-    grep -Fx 'upstream_commit=6abee7ed8e301b5a5f6968f14ef335e5bfb3a892' \
+    grep -Fx 'upstream_commit=b5b151b4d87aeaad1506245beee3269d88f2c7f5' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'linux_amd64_asset_sha256=cf89d4e99dfc4703f47be0716476bba4b0b99d4827846a261517817bdef84ef4' \
+    grep -Fx 'linux_amd64_asset_sha256=1cd6868b402b28c452b0a3a4a1ba4672cd5ad1800713a4895ebbaa68530c0d31' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'linux_arm64_asset_sha256=1fa7bf2a22104d147d2b906e02d30ca3b1a470b38ab8063e515e2ec5b8186331' \
+    grep -Fx 'linux_arm64_asset_sha256=7c8396d6859a88c0cf471cc927a342199b4be933c1042e95536234059019c30f' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'source_archive_sha256=ec217f8aad89f154481042e730cb2c650f144296de625c6bf270715d16c1514e' \
+    grep -Fx 'source_archive_sha256=5ce35b117db0e4eca0d913d576626dbb3147601209fe6de48340a42871b9fe1b' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
     grep -Fx 'chemistry_registry_sha256=85d4ec8918f971787a28f59e05a037930f0090086bd7f406cbc3fc8d145ccc35' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
     grep -Fx 'protocol_estuary_commit=3476e9fceca173cf8f31e1b921bf4d6fb409eb3c' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'upstream_version=0.18.0' \
+    grep -Fx 'upstream_version=0.19.0' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
-    grep -Fx 'upstream_commit=85d0732413c7fc6352fb55c4a7c151f1a07c29e2' \
+    grep -Fx 'upstream_commit=1117219ec9cbd070293df0a329a37d9fc44be44a' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
-    grep -Fx 'source_archive_sha256=fe926aa37f937d25c62e2766ddeec3ad31d7567378ae135ce6ad411668a7475c' \
+    grep -Fx 'source_archive_sha256=9e221b79b37b161fe425d63b432c01a1d85409ca1a699944fddf45c810baa1de' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
     grep -Fx 'runtime_source=official source archive build' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
     grep -Fx 'cargo_locked=yes' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
-    grep -Fx 'upstream_version=0.23.0' \
+    grep -Fx 'upstream_version=0.24.0' \
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
-    grep -Fx 'upstream_commit=2331b20d2546a257a2de8bf9745a88a9b937081b' \
+    grep -Fx 'upstream_commit=b19ee697da41647d3636211dfd1c5b150661abcd' \
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
-    grep -Fx 'source_archive_sha256=4fc265a2d4ab7752e74c2071d51b55f5cbacaf0069849fb1c036172411fb9ad1' \
+    grep -Fx 'source_archive_sha256=f2c500a573d7edb14be25662fee28cf0092e25455e7e89140821f453a205d9fe' \
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
     grep -Fx 'runtime_source=official source archive build' \
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
@@ -96,7 +123,7 @@ identity_check() {
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
     grep -Fx 'packed_seq_crate_sha256=5a3a89b413dff56614047583dad3cc5c4a61ad16a436a578dfaf8c214e98734a' \
         /opt/simpleaf/share/doc/piscem/source.txt >/dev/null
-    grep -Fx 'piscem_index_compatibility=requires_rebuild_of_pre_0.23_indexes' \
+    grep -Fx 'piscem_index_compatibility=requires_rebuild_of_pre_0.24_indexes' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
     case "$(uname -m)" in
         x86_64)
@@ -159,12 +186,18 @@ interfaces_check() {
     check_help '--thread-policy' "$SIMPLEAF" quant
     check_help '--with-position' "$SIMPLEAF" quant
     check_help '--small-thresh' "$SIMPLEAF" quant
+    check_help '--umi-edit-dist' "$SIMPLEAF" quant
+    check_help '--compress' "$SIMPLEAF" quant
+    check_help '--dump-molecules' "$SIMPLEAF" quant
     check_help '--cell-bc-correction' "$SIMPLEAF" quant
     check_help '--cell-bc-neighborhood' "$SIMPLEAF" quant
     check_help '--cell-bc-confidence' "$SIMPLEAF" quant
     check_help '--collate-memory-limit' "$SIMPLEAF" quant
     check_help '--sample-bc-list' "$SIMPLEAF" multiplex-quant
     check_help '--samples' "$SIMPLEAF" multiplex-quant
+    check_help '--umi-edit-dist' "$SIMPLEAF" multiplex-quant
+    check_help '--gene-level' "$SIMPLEAF" multiplex-quant
+    check_help '--probe-mtx' "$SIMPLEAF" multiplex-quant
     check_help '--sample-bc-ori' "$SIMPLEAF" multiplex-quant
     check_help '--small-thresh' "$SIMPLEAF" multiplex-quant
     check_help '--sample-bc-correction' "$SIMPLEAF" multiplex-quant
@@ -274,10 +307,14 @@ quant_check() {
         --cell-bc-confidence 39/40 \
         --collate-memory-limit 256MiB \
         --small-thresh 0 \
+        --umi-edit-dist 1 \
+        --compress zstd \
+        --dump-molecules \
         --resolution cr-like \
         --dict tiny
     test -s "$work/quant/af_map/map.rad"
     test -s "$work/quant/af_quant/alevin/quants_mat.mtx"
+    test -s "$work/quant/af_quant/alevin/molecules.parquet"
     test -s "$work/quant/af_quant/alevin/quants_mat_rows.txt"
     test -s "$work/quant/af_quant/alevin/quants_mat_cols.txt"
     test -s "$work/quant/af_quant/correction_plan.bin"
@@ -294,6 +331,8 @@ quant_check() {
     grep -F -- '--cell-bc-neighborhood hamming-1' "$work/quant/simpleaf_quant_log.json" >/dev/null
     grep -F -- '--cell-bc-confidence 39/40' "$work/quant/simpleaf_quant_log.json" >/dev/null
     grep -F -- '--memory-limit 256MiB' "$work/quant/simpleaf_quant_log.json" >/dev/null
+    grep -F -- '--umi-edit-dist 1' "$work/quant/simpleaf_quant_log.json" >/dev/null
+    grep -F -- 'zstd' "$work/quant/simpleaf_quant_log.json" >/dev/null
     grep -F -- '-t 2' "$work/quant/simpleaf_quant_log.json" >/dev/null
     rm -rf "$work"
 }
@@ -306,6 +345,40 @@ workflow_check() {
     test -s "$work/workflow-out/simpleaf_workflow_log.json"
     test -s "$work/workflow-out/workflow_execution_log.json"
     grep -F '"Succeed": true' "$work/workflow-out/simpleaf_workflow_log.json" >/dev/null
+    rm -rf "$work"
+}
+
+flex_check() {
+    new_workdir
+    cp -a /opt/simpleaf/home "$work/flex-home"
+    export ALEVIN_FRY_HOME="$work/flex-home"
+    run_logged multiplex "$work/flex.log" "$SIMPLEAF" multiplex-quant \
+        --geometry '1{b[16]u[12]s[4]x:}2{r:}' \
+        --cell-bc-list "$work/permit.txt" --sample-bc-list "$work/samples.tsv" \
+        --sample-bc-ori forward --probe-set "$work/probes.csv" \
+        --reads1 "$work/flex1.fastq" --reads2 "$work/reads2.fastq" \
+        --output "$work/flex" --threads 2 --kmer-length 21 --min-reads 1 \
+        --umi-edit-dist 1 --probe-mtx --dump-molecules --anndata-out
+    test -s "$work/flex/af_quant/alevin/quants_mat.mtx"
+    test -s "$work/flex/af_quant/alevin/quants.h5ad"
+    test -s "$work/flex/af_quant/alevin/molecules.parquet"
+    grep -F 'quant-probe' "$work/flex.log" >/dev/null
+    grep -F 'geneA' "$work/flex/af_quant/alevin/quants_mat_cols.txt" >/dev/null
+    rm -rf "$work"
+}
+
+atac_check() {
+    new_workdir
+    run_logged atac-index "$work/atac-index.log" "$SIMPLEAF" atac index \
+        --input "$work/ref.fa" --output "$work/atac-index" --threads 2 \
+        --kmer-length 21 --minimizer-length 15 --ram-limit-gib 1 --work-dir "$work/atac-work"
+    run_logged atac-process "$work/atac.log" "$SIMPLEAF" atac process \
+        --chemistry 10x-v1 --index "$work/atac-index/index" \
+        --reads1 "$work/atac1.fastq" --reads2 "$work/atac2.fastq" --barcode-reads "$work/barcodes.fastq" \
+        --unfiltered-pl "$work/permit.txt" --permit-barcode-ori fw --min-reads 1 \
+        --threads 2 --output "$work/atac" --decoder serial
+    test -s "$work/atac/af_process/map.bed"
+    test -s "$work/atac/simpleaf_process_log.json"
     rm -rf "$work"
 }
 
@@ -332,8 +405,9 @@ macs_check() {
 
 case "$MODE" in
     buildtime)
-        identity_check
-        interfaces_check
+        # No data-dependent analysis, rendering or network access in the build gate.
+        version_checks
+        python -c 'import MACS3, numpy, scipy, sklearn, hmmlearn, cykhash'
         ;;
     identity)
         identity_check
@@ -356,8 +430,13 @@ case "$MODE" in
     macs)
         macs_check
         ;;
+    resources)
+        python3 /opt/simpleaf/share/testdata/test-resources.py --work-root "$TMP_ROOT"
+        ;;
+    flex) flex_check ;;
+    atac) atac_check ;;
     *)
-        fail 'usage: simpleaf-smoke.sh {buildtime|identity|interfaces|registry|index|quant|workflow|macs} [tmp-root]'
+        fail 'usage: simpleaf-smoke.sh {buildtime|identity|interfaces|registry|index|quant|workflow|macs|resources|flex|atac} [tmp-root]'
         ;;
 esac
 

@@ -1,17 +1,25 @@
 ARG PYTHON_VERSION=3.10
 ARG RUST_VERSION=1.96.0
 
+# Rebuild boundary: base-image tags and Debian repositories may change or retire
+# packages; pinned Rust/Python versions still require available registry assets.
+# Version pins and archive hashes verify identity, not permanent availability.
+# On a missing source, stop and review the official replacement and dependency
+# closure; do not merely refresh hashes/locks or weaken verification to proceed.
+# The final native builds and backend receipts identify this release's result.
+
 FROM rust:${RUST_VERSION}-slim-bookworm AS alevin-fry-builder
 
 ARG RUST_VERSION
-ARG ALEVIN_FRY_VERSION=0.18.0
-ARG ALEVIN_FRY_TAG=v0.18.0
-ARG ALEVIN_FRY_COMMIT=85d0732413c7fc6352fb55c4a7c151f1a07c29e2
-ARG ALEVIN_FRY_SOURCE_SHA256=fe926aa37f937d25c62e2766ddeec3ad31d7567378ae135ce6ad411668a7475c
+ARG ALEVIN_FRY_VERSION=0.19.0
+ARG ALEVIN_FRY_TAG=v0.19.0
+ARG ALEVIN_FRY_COMMIT=1117219ec9cbd070293df0a329a37d9fc44be44a
+ARG ALEVIN_FRY_SOURCE_SHA256=9e221b79b37b161fe425d63b432c01a1d85409ca1a699944fddf45c810baa1de
 ARG TARGETARCH
 
 ENV DEBIAN_FRONTEND=noninteractive \
     CARGO_NET_RETRY=5 \
+    CARGO_BUILD_JOBS=2 \
     CARGO_HTTP_TIMEOUT=120
 
 RUN set -eux; \
@@ -40,7 +48,7 @@ RUN set -eux; \
       *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     cd source; \
-    RUSTFLAGS="${rustflags}" cargo build --release --locked; \
+    RUSTFLAGS="${rustflags}" cargo build --release --locked --features zstd; \
     install -Dm0755 target/release/alevin-fry /opt/alevin-fry/bin/alevin-fry; \
     strip --strip-unneeded /opt/alevin-fry/bin/alevin-fry; \
     install -Dm0644 LICENSE /opt/alevin-fry/share/licenses/alevin-fry/LICENSE; \
@@ -54,6 +62,7 @@ RUN set -eux; \
       printf 'runtime_source=official source archive build\n'; \
       printf 'source_archive_sha256=%s\n' "${ALEVIN_FRY_SOURCE_SHA256}"; \
       printf 'cargo_locked=yes\n'; \
+      printf 'cargo_features=zstd\n'; \
       printf 'rust=%s\n' "${RUST_VERSION}"; \
       printf 'target_arch=%s\n' "${TARGETARCH}"; \
       printf 'rustflags=%s\n' "${rustflags}"; \
@@ -64,16 +73,17 @@ RUN set -eux; \
 FROM rust:${RUST_VERSION}-slim-bookworm AS piscem-builder
 
 ARG RUST_VERSION
-ARG PISCEM_VERSION=0.23.0
-ARG PISCEM_TAG=v0.23.0
-ARG PISCEM_COMMIT=2331b20d2546a257a2de8bf9745a88a9b937081b
-ARG PISCEM_SOURCE_SHA256=4fc265a2d4ab7752e74c2071d51b55f5cbacaf0069849fb1c036172411fb9ad1
+ARG PISCEM_VERSION=0.24.0
+ARG PISCEM_TAG=v0.24.0
+ARG PISCEM_COMMIT=b19ee697da41647d3636211dfd1c5b150661abcd
+ARG PISCEM_SOURCE_SHA256=f2c500a573d7edb14be25662fee28cf0092e25455e7e89140821f453a205d9fe
 ARG PACKED_SEQ_VERSION=5.0.0
 ARG PACKED_SEQ_SHA256=5a3a89b413dff56614047583dad3cc5c4a61ad16a436a578dfaf8c214e98734a
 ARG TARGETARCH
 
 ENV DEBIAN_FRONTEND=noninteractive \
     CARGO_NET_RETRY=5 \
+    CARGO_BUILD_JOBS=2 \
     CARGO_HTTP_TIMEOUT=120
 
 RUN set -eux; \
@@ -151,20 +161,20 @@ RUN set -eux; \
 
 FROM debian:12-slim AS rust-assets
 
-ARG SIMPLEAF_VERSION=0.30.0
-ARG SIMPLEAF_TAG=v0.30.0
-ARG SIMPLEAF_COMMIT=6abee7ed8e301b5a5f6968f14ef335e5bfb3a892
-ARG SIMPLEAF_SOURCE_SHA256=ec217f8aad89f154481042e730cb2c650f144296de625c6bf270715d16c1514e
-ARG SIMPLEAF_AMD64_SHA256=cf89d4e99dfc4703f47be0716476bba4b0b99d4827846a261517817bdef84ef4
-ARG SIMPLEAF_ARM64_SHA256=1fa7bf2a22104d147d2b906e02d30ca3b1a470b38ab8063e515e2ec5b8186331
-ARG PISCEM_VERSION=0.23.0
-ARG PISCEM_TAG=v0.23.0
-ARG PISCEM_COMMIT=2331b20d2546a257a2de8bf9745a88a9b937081b
-ARG PISCEM_SOURCE_SHA256=4fc265a2d4ab7752e74c2071d51b55f5cbacaf0069849fb1c036172411fb9ad1
-ARG ALEVIN_FRY_VERSION=0.18.0
-ARG ALEVIN_FRY_TAG=v0.18.0
-ARG ALEVIN_FRY_COMMIT=85d0732413c7fc6352fb55c4a7c151f1a07c29e2
-ARG ALEVIN_FRY_SOURCE_SHA256=fe926aa37f937d25c62e2766ddeec3ad31d7567378ae135ce6ad411668a7475c
+ARG SIMPLEAF_VERSION=0.32.0
+ARG SIMPLEAF_TAG=v0.32.0
+ARG SIMPLEAF_COMMIT=b5b151b4d87aeaad1506245beee3269d88f2c7f5
+ARG SIMPLEAF_SOURCE_SHA256=5ce35b117db0e4eca0d913d576626dbb3147601209fe6de48340a42871b9fe1b
+ARG SIMPLEAF_AMD64_SHA256=1cd6868b402b28c452b0a3a4a1ba4672cd5ad1800713a4895ebbaa68530c0d31
+ARG SIMPLEAF_ARM64_SHA256=7c8396d6859a88c0cf471cc927a342199b4be933c1042e95536234059019c30f
+ARG PISCEM_VERSION=0.24.0
+ARG PISCEM_TAG=v0.24.0
+ARG PISCEM_COMMIT=b19ee697da41647d3636211dfd1c5b150661abcd
+ARG PISCEM_SOURCE_SHA256=f2c500a573d7edb14be25662fee28cf0092e25455e7e89140821f453a205d9fe
+ARG ALEVIN_FRY_VERSION=0.19.0
+ARG ALEVIN_FRY_TAG=v0.19.0
+ARG ALEVIN_FRY_COMMIT=1117219ec9cbd070293df0a329a37d9fc44be44a
+ARG ALEVIN_FRY_SOURCE_SHA256=9e221b79b37b161fe425d63b432c01a1d85409ca1a699944fddf45c810baa1de
 ARG PROTOCOL_ESTUARY_COMMIT=3476e9fceca173cf8f31e1b921bf4d6fb409eb3c
 ARG PROTOCOL_ESTUARY_SHA256=3803492f80b36b85ff39267673f9d392032d4f862371c539949d3c50984c6a49
 ARG TARGETARCH
@@ -270,7 +280,7 @@ RUN set -eux; \
       printf 'piscem_commit=%s\n' "${PISCEM_COMMIT}"; \
       printf 'piscem_runtime_source=official source archive build\n'; \
       printf 'piscem_source_archive_sha256=%s\n' "${PISCEM_SOURCE_SHA256}"; \
-      printf 'piscem_index_compatibility=requires_rebuild_of_pre_0.23_indexes\n'; \
+      printf 'piscem_index_compatibility=requires_rebuild_of_pre_0.24_indexes\n'; \
       printf 'alevin_fry_version=%s\n' "${ALEVIN_FRY_VERSION}"; \
       printf 'alevin_fry_commit=%s\n' "${ALEVIN_FRY_COMMIT}"; \
       printf 'alevin_fry_runtime_source=official source archive build\n'; \
@@ -368,9 +378,9 @@ RUN set -eux; \
 
 FROM python:${PYTHON_VERSION}-slim-bookworm
 
-ARG SIMPLEAF_VERSION=0.30.0
-ARG PISCEM_VERSION=0.23.0
-ARG ALEVIN_FRY_VERSION=0.18.0
+ARG SIMPLEAF_VERSION=0.32.0
+ARG PISCEM_VERSION=0.24.0
+ARG ALEVIN_FRY_VERSION=0.19.0
 ARG MACS3_VERSION=3.0.4
 ARG TARGETARCH
 ARG BUILDARCH
@@ -384,7 +394,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONNOUSERSITE=1 \
     OPENBLAS_NUM_THREADS=1 \
     OMP_NUM_THREADS=1 \
-    PATH=/opt/simpleaf/bin:/opt/simpleaf/macs3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    PATH=/opt/simpleaf/entry:/opt/simpleaf/bin:/opt/simpleaf/macs3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     LD_LIBRARY_PATH=/opt/simpleaf/macs3/lib/python3.10/site-packages/numpy.libs:/opt/simpleaf/macs3/lib/python3.10/site-packages/scipy.libs:/opt/simpleaf/macs3/lib/python3.10/site-packages/scikit_learn.libs \
     ALEVIN_FRY_HOME=/opt/simpleaf/home
 
@@ -417,9 +427,16 @@ COPY --from=macs-builder /opt/simpleaf/share/licenses/macs3 /opt/simpleaf/share/
 COPY --from=macs-builder /opt/simpleaf/share/doc/macs3 /opt/simpleaf/share/doc/macs3
 COPY docker/simpleaf-smoke.py /opt/simpleaf/share/testdata/simpleaf-smoke.py
 COPY docker/simpleaf-smoke.sh /opt/simpleaf/share/testdata/simpleaf-smoke.sh
+COPY src/resource_validation.py /opt/simpleaf/share/resource_validation.py
+COPY docker/simpleaf-resources.py /opt/simpleaf/bin/simpleaf-resources
+COPY docker/simpleaf-entry.sh /opt/simpleaf/entry/simpleaf
+COPY docker/test-resources.py /opt/simpleaf/share/testdata/test-resources.py
 
 RUN set -eux; \
-    ln -s /opt/simpleaf/bin/simpleaf /usr/local/bin/simpleaf; \
+    chmod 0755 /opt/simpleaf/entry /opt/simpleaf/entry/simpleaf /opt/simpleaf/bin/simpleaf-resources; \
+    ln -s /opt/simpleaf/entry/simpleaf /usr/local/bin/simpleaf; \
+    mkdir -p /opt/simpleaf/home/plist /opt/simpleaf/home/probe_indices; \
+    chmod 0755 /opt/simpleaf/home /opt/simpleaf/home/plist /opt/simpleaf/home/probe_indices; \
     ln -s /opt/simpleaf/bin/piscem /usr/local/bin/piscem; \
     ln -s /opt/simpleaf/bin/alevin-fry /usr/local/bin/alevin-fry; \
     ln -s /opt/simpleaf/macs3/bin/macs3 /usr/local/bin/macs3; \
