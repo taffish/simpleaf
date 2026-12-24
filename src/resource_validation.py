@@ -11,7 +11,7 @@ import time
 from urllib.parse import urlsplit
 
 SCHEMA = "taffish.simpleaf.resources.v1"
-VERSION = "0.32.0"
+VERSION = "0.33.0"
 SAFE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}\Z")
 FILES = {"recipe.json", "data", "LICENSE.txt", "READY.json"}
 

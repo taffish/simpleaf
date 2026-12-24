@@ -17,7 +17,7 @@ taf_simpleaf_mount() {
     esac
     taf_simpleaf_root="${TAFFISH_SIMPLEAF_RESOURCE_PATH:-}"
     if test "${TAFFISH_SIMPLEAF_RESOURCE_PATH+x}" != x; then
-        for taf_simpleaf_candidate in "${HOME}/.local/share/taffish/resources/simpleaf/0.32.0" /usr/local/share/taffish/resources/simpleaf/0.32.0 /opt/taffish/resources/simpleaf/0.32.0; do
+        for taf_simpleaf_candidate in "${HOME}/.local/share/taffish/resources/simpleaf/0.33.0" /usr/local/share/taffish/resources/simpleaf/0.33.0 /opt/taffish/resources/simpleaf/0.33.0; do
             if test -e "$taf_simpleaf_candidate" || test -L "$taf_simpleaf_candidate"; then
                 taf_simpleaf_root="$taf_simpleaf_candidate"; break
             fi
@@ -40,5 +40,5 @@ taf_simpleaf_mount() {
     if test "$1" = apptainer; then printf -- '--bind=%s:/simpleaf-resources:ro' "$taf_simpleaf_root"
     else printf -- '--volume=%s:/simpleaf-resources:ro' "$taf_simpleaf_root"; fi
 }
-<taf-app:container:ghcr.io/taffish/simpleaf:0.32.0-r1$@[docker/podman: "$(taf_simpleaf_network container)" "$(taf_simpleaf_mount container)"][apptainer: "$(taf_simpleaf_network apptainer)" "$(taf_simpleaf_network apptainer-network)" "$(taf_simpleaf_mount apptainer)"]>
+<taf-app:container:ghcr.io/taffish/simpleaf:0.33.0-r1$@[docker/podman: "$(taf_simpleaf_network container)" "$(taf_simpleaf_mount container)"][apptainer: "$(taf_simpleaf_network apptainer)" "$(taf_simpleaf_network apptainer-network)" "$(taf_simpleaf_mount apptainer)"]>
 simpleaf ::*ARGV*::

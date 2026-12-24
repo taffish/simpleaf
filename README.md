@@ -7,34 +7,45 @@ resource installer. This is a tool, not a scientific acceptance workflow.
 
 ## Identity and contents
 
-- Command: `taf-simpleaf`; tool package `0.32.0-r1`.
-- Image: `ghcr.io/taffish/simpleaf:0.32.0-r1`.
-- [Upstream v0.32.0](https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.32.0):
-  commit `b5b151b4d87aeaad1506245beee3269d88f2c7f5`.
+- Run `taf-simpleaf` from tool package `0.33.0-r1`.
+- The image is `ghcr.io/taffish/simpleaf:0.33.0-r1`.
+- [Upstream v0.33.0](https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.33.0):
+  commit `4234ee112bf9ef0514bdbb04750081abef695ee6`.
 - Native Linux amd64/arm64; CPU only.
 - Packaging Apache-2.0; Simpleaf/piscem/alevin-fry/MACS3 retain BSD-3-Clause.
 
 | Component | Fixed version / identity |
 | --- | --- |
-| Simpleaf | 0.32.0, official architecture-specific binaries |
-| piscem | 0.24.0, source commit `b19ee697da41647d3636211dfd1c5b150661abcd` |
+| Simpleaf | 0.33.0, official architecture-specific binaries |
+| piscem | 0.26.0, source commit `315c415df1914d4e4bda055df30dc33eaf3589d1` |
 | alevin-fry | 0.19.0, source commit `1117219ec9cbd070293df0a329a37d9fc44be44a`; official zstd feature |
 | MACS3 | 3.0.4, fixed PyPI source, pinned Python dependencies |
-| Chemistry registry | v0.32.0 source snapshot; SHA256 `85d4ec8918f971787a28f59e05a037930f0090086bd7f406cbc3fc8d145ccc35` |
-| Protocol estuary | `3476e9fceca173cf8f31e1b921bf4d6fb409eb3c`; offline workflow templates |
+| Chemistry registry | v0.33.0 source snapshot with SHA256 `6e43b885f883ae5b3891866e1478cc2b60d6e9a92b4cff60cd4209efebc635e3` |
+| Protocol estuary | [18 text files](docker/protocol-estuary.sha256) from `3476e9fceca173cf8f31e1b921bf4d6fb409eb3c`, including templates and license |
 
-Release SHA256: amd64
-`1cd6868b402b28c452b0a3a4a1ba4672cd5ad1800713a4895ebbaa68530c0d31`;
-arm64 `7c8396d6859a88c0cf471cc927a342199b4be933c1042e95536234059019c30f`;
-source `5ce35b117db0e4eca0d913d576626dbb3147601209fe6de48340a42871b9fe1b`.
+| Simpleaf release archive | SHA256 |
+| --- | --- |
+| Linux amd64 | `3d06320573dba7a1cf4d13e9c47ede4fde09d035712f3c1b1f1bfde64dc0e127` |
+| Linux arm64 | `9d3e73b1cd9ded5efb302411abe34429e3853ada0cdcb125ccc63f6d3b3494e2` |
+| Source | `debfc03c62965583692024a831d3bceffae0f469ee69121433b98fc4c7dea0a6` |
 
 Source-built piscem/alevin-fry use Rust 1.96.0 and locked dependencies. The
-existing amd64 packaging adjustment enables locked packed-seq 5.0.0's scalar
-feature for generic x86-64; arm64 retains generic ARM/NEON. No algorithm patch.
+amd64 build enables only the scalar feature on the extra locked packed-seq
+5.1.1 dependency for generic x86-64. Its optional default rand dependency
+would change the upstream lock. ARM64 retains generic ARM/NEON. Both builds
+keep the upstream algorithms and the seqproc and rapidgzip features.
 Notices/provenance are in `/opt/simpleaf/share`; compilers/build caches are excluded.
 Base tags and apt/Cargo/PyPI availability can drift: pins/checksums verify identity,
 not permanent availability. Missing assets require reviewed source/dependency
 repair, not refreshed hashes or weakened tests.
+
+See [new dependency notices](docker/THIRD-PARTY-NOTICES.txt) for tussl-chemistry
+0.1.0 (Apache-2.0), seqproc 0.2.0 and piscem-rs 0.14.0 (BSD-3-Clause), and
+packed-seq 5.1.1 (MIT). The image includes these notices under
+`/opt/simpleaf/share/licenses`. Tussl includes limited NCBI RefSeq and GENCODE
+44 sequences for recognition. Supply the reference for your own analysis.
+[The other updated library licenses](docs/dependency-licenses.txt) cover roers
+0.6.0, grangers 0.7.0, af-anndata 0.6.0, anndata 0.9.0 and polars 0.55.2.
 
 ## Scope and migration
 
@@ -43,8 +54,22 @@ quantification, multiplex/Flex, ATAC index/process with MACS3, chemistry
 management, inspect/set-paths/refresh, Jsonnet workflows and native AnnData output.
 Custom workflows can name executables outside this image; inspect them first.
 
-- 0.31/0.32 require piscem >=0.24.0 and alevin-fry >=0.19.0 for RAD v2.
-  Rebuild earlier indexes from source inputs; there is no in-place conversion.
+- 0.31–0.33 require piscem >=0.24.0 and alevin-fry >=0.19.0 for RAD v2.
+  Rebuild earlier indexes from source inputs in a new directory. This package
+  uses piscem 0.26.0 for in-memory seqproc support. Keep its new
+  `piscem_idx.checksums.json` with the other index files. On an integrity
+  failure, restore the entire original index or build a fresh copy.
+  Mapping checks the files it loads. For example, a small index with both
+  dictionary formats can use `tiny` and leave the `sshash` files unread.
+  Verify the whole inventory separately before moving or sharing an index.
+- Use a fresh output path for each command. `index --overwrite` can replace
+  files, and failed commands can leave partial directories. Preserve sources
+  and check the exit status, final logs, labels and matrix contents. Matrix
+  order can vary across runs. Match barcodes and feature labels before
+  comparing counts.
+- Reinstall fixed resources under a new 0.33.0 root. Automatic discovery skips
+  the previous version's location. Explicit use of a 0.32.0 inventory fails
+  its version check. Keep the old root and its notices intact.
 - Flex defaults to per-probe counting before gene aggregation and excluded-probe
   decoys. Counts can change. `--gene-level --excluded-probes ignore` requests the
   earlier mode, not a promise of bit-for-bit scientific equivalence.
@@ -62,6 +87,10 @@ visualization/analysis environments are not bundled.
 
 ## Usage
 
+The install command below selects the published version. Check
+`taf-simpleaf --version` before using the new options. For an unpublished
+candidate, install the local checkout with `taf install --from .`.
+
 ```sh
 taf update
 taf install simpleaf
@@ -69,10 +98,10 @@ taf-simpleaf --help
 taf-simpleaf -- --help
 taf-simpleaf simpleaf inspect
 taf-simpleaf simpleaf index --ref-seq transcripts.fa --output index-out \
-  --threads 8 --tmp-dir scratch --ram-limit-gib 8
+  --threads 2
 taf-simpleaf simpleaf quant --chemistry 10xv3 --index index-out/index \
   --reads1 R1.fastq.gz --reads2 R2.fastq.gz --t2g-map t2g.tsv \
-  --unfiltered-pl barcodes.txt --output quant-out --threads 8
+  --explicit-pl barcodes.txt --output quant-out --threads 2 --resolution cr-like
 taf-simpleaf simpleaf multiplex-quant --help
 taf-simpleaf simpleaf atac process --help
 taf-simpleaf simpleaf workflow run --manifest workflow.json
@@ -81,7 +110,7 @@ taf-simpleaf simpleaf workflow run --manifest workflow.json
 Use explicit `simpleaf` before subcommands: automatic command mode otherwise
 treats a leading `index` or `quant` as an executable. Companions are exposed by
 `taf-simpleaf piscem --help`, `taf-simpleaf alevin-fry --help` and
-`taf-simpleaf macs3 --help`. `taf install --from .` selects a local candidate.
+`taf-simpleaf macs3 --help`.
 Command mode reconstructs a shell command. Preserve inner quoting for an argument
 containing spaces: `--output '"index out"'`; ordinary `--output "index out"` alone
 does not preserve that second parsing layer. Use the same rule for input paths.
@@ -97,11 +126,89 @@ Outputs include index metadata, RAD mappings, correction plans, matrices and
 labels, optional AnnData/Parquet/probe matrices, ATAC fragments/peaks and provenance
 logs. Tiny success proves packaging behavior, not biological accuracy.
 
+### Chemistry detection and in-memory processing
+
+```sh
+taf-simpleaf simpleaf chemistry detect -1 R1.fastq.gz -2 R2.fastq.gz \
+  --whitelist-dir lists --json
+taf-simpleaf simpleaf quant --chemistry auto --tchem-whitelist-dir lists \
+  --index index-out/index --reads1 R1.fastq.gz --reads2 R2.fastq.gz \
+  --threads 2 --t2g-map t2g.tsv --explicit-pl barcodes.txt \
+  --resolution cr-like --output auto-out
+```
+
+Use regular paired short-read files for auto mode. Simpleaf samples the first
+pair of input files. Review the `simpleaf` verdict, confidence, route and
+`swapped` fields even on exit 0. A successful detection report can say
+`no_match`. On that result only, `chemistry detect --blind-discover` can add
+experimental suggestions for paired data. It does not choose a chemistry for
+quantification. Auto mode normally requires High confidence. Opt in to Medium
+only after checking the report with `--auto-allow-medium` on `quant`.
+Review `auto_detect` in `simpleaf_quant_log.json` for the decision and read order.
+A layout match alone is insufficient. Auto quantification can reject a
+library classified as a tag or amplicon, including highly repetitive test
+inputs. For intentional feature libraries use a compatible reference and an
+explicit known chemistry. Fixed layouts map directly. Supported complex
+layouts such as BD Rhapsody use
+`piscem map-sc --seqproc-geom` and any required `--seqproc-bind` maps.
+
+The [detection file manifest](https://github.com/Tussl-Co/TusslChemistry/blob/258fcefe1c3305086084a05bce71b508076a0cf3/data/lists.tsv)
+gives the expected file names, lengths, counts, normalization, SHA256 and terms.
+Put all 23 required, authorized plain-text lists together in `lists/`. Allow
+about 329 MB for those files before packing or temporary downloads (328,629,678
+bytes calculated with one LF per barcode). Only `10x_flex_v1_permit.txt` is
+optional. Without it, detection skips the 10x Flex v1 layout. The explicit
+directory is read locally and can be mounted read-only. A quantification
+permit list and a chemistry detection directory serve different purposes.
+
+Without an explicit directory, detection can fetch **all missing required
+lists** from providers or mirrors, check normalized downloads, reuse local files
+and create `.packed` caches in `$ALEVIN_FRY_HOME/tchem_whitelists/`. Read the
+[exact sources and fallback rules](https://github.com/COMBINE-lab/simpleaf/blob/4234ee112bf9ef0514bdbb04750081abef695ee6/src/utils/tchem_utils.rs)
+before allowing access. Controlled environments should prepare verified local
+files and keep networking off. Complex layouts additionally need the writable
+home described below, even with an explicit detection directory. Simpleaf
+materializes its bundled scripts under `seqproc/` and per-segment resources
+under `plist/`. Check the [matching chemistry entry](https://github.com/COMBINE-lab/simpleaf/blob/4234ee112bf9ef0514bdbb04750081abef695ee6/resources/chemistries.json)
+for each script, URL, checksum, extraction and map type. Previously cached
+files can be reused without rechecking their identity. Independently verify
+them or start a clean, separate home. The native downloader contacts the
+listed data hosts. Detection and mapping read your supplied FASTQs locally.
+
+### Index reuse and ATAC fragments
+
+Build each `index` in a fresh directory. Even without `--overwrite`, Simpleaf
+can replace `index_info.json` before piscem rejects an existing index. The old
+index can then sit beside metadata for a different input. After a failed retry,
+restore the entire original directory or rebuild elsewhere. Simpleaf records
+`--keep-duplicates` in `args.keep_duplicates` but does not pass it to piscem.
+Check the build command in `index/simpleaf_index.json` and verify the indexed
+identifiers independently before relying on duplicate retention.
+
+Check fragment output from `atac process --reads` before calling peaks.
+In offline single-end ATAC tests, mapped reads and exact barcode matches still led to zero BED rows with exit 0. Inspect af_process/map.bed or decompress map.bed.gz and count rows. Use paired mode only with genuine mates. Otherwise verify a separate single-end analysis before relying on fragment counts.
+
+### Probe-level output
+
+`index --probe-csv probes.csv` preserves the input as `index/probe_set.csv`
+and records `probe_set_file` in `index/simpleaf_index.json`.
+`multiplex-quant --probe-mtx --anndata-out` on a per-probe reference writes
+`af_quant/probe_set.csv`, `af_quant/alevin/quants.h5ad` and
+`af_quant/alevin/probe_quants.h5ad`. Check HDF5 data, gene and probe labels,
+the original probe columns in `var`, and the paths and conversion times in
+`simpleaf_multiplex_quant_info.json`. The writer uses standard deflate for
+compressed arrays. An older index without its CSV needs the matching original
+`--probe-set probes.csv` alongside `--index` for this combination. A mismatched
+CSV with the same probe IDs can silently mislabel output. Verify the original
+file's digest before reuse. The probe matrix conflicts with `--gene-level` and
+`--usa`. Preserve original inputs and use a fresh output path.
+
 ## Resources and license boundaries
 
-Small chemistry definitions and BSD workflow templates are bundled. Referenced
-barcode/probe/sample payloads are not automatically covered by Simpleaf's BSD
-license and are not redistributed here. The fixed registry names 10x/Visium permit
+The image includes the chemistry definitions and workflow source files.
+The barcode translation table, permit lists, probe sets and sample lists
+remain external. Check permission for each file separately from the software
+license. The fixed registry names 10x/Visium permit
 lists and Flex sample/probe sets by BLAKE3 identity and remote URL. Inspect a
 selected entry with `taf-simpleaf simpleaf chemistry lookup --name 10xv3`.
 
@@ -119,7 +226,81 @@ one ID/version, exact URL/size/SHA256, full notice and sharing scope. It support
 offline import and explicit HTTPS for eligible files; no implicit family download
 or scientific selection. A registry BLAKE3 name is not a SHA256: record the
 independent SHA256/size of the authorized original in the recipe.
-Production vendor resources were not downloaded for synthetic packaging tests.
+
+### Protect the chemistry registry
+
+Back up the full `ALEVIN_FRY_HOME` and test changes in a disposable writable
+copy. Keep networking off for local use. The following behavior comes from
+Simpleaf itself. The separate `simpleaf-resources --dry-run` prints an install
+plan without writing files or using the network.
+
+- If `chemistries.json` is missing, `chemistry lookup`, `add`, `remove` and
+  `clean` (when `plist/` exists) can download it into the home. This includes
+  removal and cleanup previews. Check the registry and local paths first.
+  A missing local `add --from-json` file can trigger a registry download to
+  that path. Review imported URLs. Both imported definitions and
+  `add --remote-url` can fetch a permit list during registration.
+- `chemistry add` replaces an existing entry when given a higher version.
+  It drops the entry's `sample_bc_list` and `probe_sets`. Even if the input
+  contains both fields, `add --from-json` can exit 0 after creating or replacing
+  an entry without them. Equal or lower versions are skipped. Compare the
+  written entry in `chemistries.json` with the original. `chemistry lookup`
+  does not display either field.
+  A later `multiplex-quant` run that relies on the registry can fail to find
+  the sample barcode list or a probe set even when the files are still on disk.
+  Restore the full home from backup or pass the verified sample list and its
+  orientation with `--sample-bc-list` and `--sample-bc-ori`. Also provide the
+  original probe CSV with `--probe-set` or a matching prebuilt `--index`.
+  Older indexes may still need the original CSV for probe output as
+  [described above](#probe-level-output).
+- `chemistry refresh --dry-run` contacts the registry and can write a missing
+  registry into the actual home. It copies files into `plist_dryrun/` and
+  deletes that entire directory on success, including any pre-existing files.
+  Failure can leave copies behind. Keep that path free. A real refresh can
+  also merge legacy definitions and rename the old registry to a backup.
+- `chemistry remove --name` and a single `chemistry fetch --name` use regular
+  expressions. A short name can select several definitions. An empty remove
+  pattern can erase them all. Use nonempty, anchored patterns and check every
+  match with `--dry-run`. A fetch preview can create `plist/` even if the
+  registry is missing and the command fails.
+- `chemistry clean --dry-run` lists candidates without deleting them. Check
+  nested references by hand. A file used only by `sample_bc_list.plist_name`
+  may appear unused and be deleted by `chemistry clean`, breaking a later
+  `multiplex-quant` run. Skip cleanup if any listed file is needed. Restore
+  the verified originals before reuse.
+
+### Workflow templates and the translation table
+
+The build downloads only the pinned text files from
+[protocol-estuary](https://github.com/COMBINE-lab/protocol-estuary/tree/3476e9fceca173cf8f31e1b921bf4d6fb409eb3c)
+and checks each SHA256. The installed manifest is
+`/opt/simpleaf/share/doc/simpleaf/protocol-estuary.sha256`. Run `workflow list`
+and `workflow get` offline with the bundled home or a fresh copy. Review any
+manifest before executing it. Commands in a template can use the network
+and modify outputs.
+
+- This build excludes `resources/translation_3M-february-2018.txt.gz`.
+  This table maps barcodes and is distinct from the permit lists. Earlier
+  images and existing homes may include it under
+  `protocol-estuary/protocol-estuary-main/` or in `protocol-estuary.zip`.
+  Upgrading leaves local copies intact. Keep old caches private and check
+  access, retention and sharing rights before reusing or copying them.
+- Native `workflow refresh` requests the full, changing upstream `main.zip`
+  and unpacks it with overwrite enabled in the selected home. The same
+  download can occur during list, get, patch or template evaluation if
+  `protocols` or `utils` is missing. This can reintroduce the table and
+  replace templates. To restore the pinned set, copy the image home into
+  a new empty directory as shown below. Keep networking off.
+- The `10x-feature-barcode-antibody`, `10x-feature-barcode-crispr` and
+  `10x-feature-barcode-antibody+crispr` templates call `wget` for the table
+  from the upstream `main` branch at the translation step. They do not
+  select a cached copy. That step needs network access and writes into
+  the output tree before backing up and replacing a barcode file.
+  Preserve originals. Confirm download, use and sharing rights first.
+  For offline work, use `taf-simpleaf simpleaf workflow run --manifest workflow.json`
+  with a reviewed local manifest whose commands use only verified, authorized
+  local files. The wrapper does not rewrite template URLs or supply a
+  translation-table option.
 
 ## Fixed resource installation
 
@@ -147,22 +328,39 @@ Supply the full notice separately. Exact size is mandatory, not guessed.
 ```sh
 mkdir -p resources
 TAFFISH_SIMPLEAF_RESOURCE_AUTO_MOUNT=0 taf-simpleaf simpleaf-resources \
-  --resource-root resources/0.32.0 --recipe recipe.json \
+  --resource-root resources/0.33.0 --recipe recipe.json \
   --source authorized-file.txt --license-file LICENSE.txt \
   --confirm-license --dry-run
 # Review the plan, then repeat without --dry-run.
 TAFFISH_SIMPLEAF_RESOURCE_AUTO_MOUNT=0 taf-simpleaf simpleaf-resources \
-  --resource-root resources/0.32.0 --verify
+  --resource-root resources/0.33.0 --verify
 ```
 
 Dry-run lists identity/source/size/terms/space with no writes or network.
 HTTPS setup omits `--source`, adds `--allow-network` and wrapper
 `TAFFISH_SIMPLEAF_ALLOW_NETWORK=1`. All installed members validate before adding
-or reusing one. Corrupt siblings fail the root. Changed recipes need a new ID/root;
-there is no force-overwrite/deletion. Failed attempts retain their own private
-diagnostic stage outside the root; retry starts fresh. Old stages are never
-deleted. The persistent lock inode is intentional: descriptor locks release on
-exit. Do not unlink it while installation may be active.
+or reusing one. Corrupt siblings fail the root. Changed recipes need a new ID or
+root. There is no force overwrite. Leave the persistent lock file in place.
+Its descriptor lock releases on exit.
+
+If installation fails or stops, check the stage and target before retrying.
+
+- Lock or space checks can fail before staging. The root may still be empty.
+- During preparation and promotion, unpublished files stay inside a private
+  `.0.33.0.simpleaf-stage-*` directory (0700) next to the root. The helper
+  atomically moves only the complete inner member into the root without
+  replacing anything. Bind the parent once. A separate mount at the root
+  can prevent that rename even on the same device.
+- After the rename, an interruption or output error may leave a complete
+  member and possibly an empty private stage. Check the requested ID and run
+  `--verify` as above on a nonempty library. Preserve the originals and
+  investigate any integrity error. With valid contents, repeat the same
+  install to reuse a matching member or start a fresh stage for a missing one.
+  Retries leave old stages untouched.
+- The 0.32.0-r1 installer could leave a readable stage (0755, files 0644)
+  after a failed promotion. Check access to old `.*.simpleaf-stage-*`
+  directories and restrict it before sharing any files. Upgrading leaves
+  their contents and permissions unchanged.
 
 Network timeout is bounded; there is no unchecked resume or mirror fallback.
 For large files use a provider-aware resumable downloader, then offline import.
@@ -171,14 +369,25 @@ space and need deliberate review. No general cache/stage cleaner is supplied.
 
 ## Administrator-once read-only sharing
 
-Personal discovery: `~/.local/share/taffish/resources/simpleaf/0.32.0`;
-then `/usr/local/share/taffish/resources/simpleaf/0.32.0`;
-then `/opt/taffish/resources/simpleaf/0.32.0`.
+Automatic discovery searches in this order.
+
+1. `~/.local/share/taffish/resources/simpleaf/0.33.0`
+2. `/usr/local/share/taffish/resources/simpleaf/0.33.0`
+3. `/opt/taffish/resources/simpleaf/0.33.0`
+
 Installation requires an explicit root. An administrator can install once with
 `--system-wide` when recipes permit sharing, into a directory they own and users
-cannot modify. New dirs/files are 0755/0644; existing parents are not chmodded.
-Use tighter group access when terms require it. Synthetic root-once mechanism
+cannot modify. Ordinary users reuse the selected root read-only.
+Published member directories and files use 0755 and 0644 even for personal
+recipes. Existing parents keep their modes. Use a private parent for personal
+data and restrict access to authorized groups for shared data. Synthetic root-once mechanism
 tests are not a completed production/site installation.
+
+Share only the verified version root read-only. Keep its parent private and
+outside the consumer's working directory and mounts. On macOS, remounting
+the parent under the same host account can make a different container UID
+appear to own a 0700 stage and read its files. Use host access controls for
+isolation. This test did not compare separate Mac accounts.
 
 For installation outside the current directory, the administrator must explicitly
 bind its writable parent. Run from the directory containing the recipe, notice
@@ -193,7 +402,7 @@ export TAFFISH_DOCKER_RUN_ARGS="--volume='$P:/resource-install'"
 export TAFFISH_PODMAN_RUN_ARGS="--volume='$P:/resource-install'"
 export TAFFISH_APPTAINER_RUN_ARGS="--bind='$P:/resource-install'"
 TAFFISH_SIMPLEAF_RESOURCE_AUTO_MOUNT=0 taf-simpleaf simpleaf-resources \
-  --resource-root /resource-install/0.32.0 --recipe recipe.json \
+  --resource-root /resource-install/0.33.0 --recipe recipe.json \
   --source authorized-file.txt --license-file LICENSE.txt \
   --confirm-license --system-wide
 unset TAFFISH_DOCKER_RUN_ARGS TAFFISH_PODMAN_RUN_ARGS TAFFISH_APPTAINER_RUN_ARGS
@@ -254,7 +463,7 @@ export TAFFISH_APPTAINER_RUN_ARGS="--bind='$PWD/simpleaf-home:/simpleaf-home' --
 TAFFISH_SIMPLEAF_ALLOW_NETWORK=1 taf-simpleaf simpleaf chemistry refresh
 ```
 
-Do not overwrite an existing populated home. Refresh follows upstream's moving
+Do not overwrite an existing populated home. Chemistry refresh follows upstream's moving
 `dev` registry; native fetch/cache behavior, including weaker existing-file
 checks, is not the fixed-resource helper's validated inventory. Reproducible runs
 keep networking off and pass verified local files. Online Simpleaf requires a
@@ -265,46 +474,23 @@ user-controlled.
 
 Missing data: supply local files or explicitly set up persistent resources.
 Bad root: preserve it, inspect `--verify`, restore the affected member from your
-verified original or choose a new root. Old index: rebuild with piscem 0.24.
+verified original or choose a new root. Rebuild old indexes with piscem 0.26.
 Read-only configuration: bind a writable custom home. Promotion refused: use
 supported Linux storage; do not weaken atomicity.
 
-Local candidate validation on 2026-10-28 used the canonical app-root build
-context and unchanged Action. Build-time and runtime identity checks share exact
-version assertions for Simpleaf, piscem, alevin-fry and MACS3, including command
-exit-status checks. Build-time validation stays limited to versions and imports;
-full analyses run only in the independent runtime matrix.
-Final uncompressed image sizes are 541,427,214 bytes
-(amd64) and 521,079,298 bytes (arm64). Main retained content is the native CLI
-closure, MACS3/Python runtime and offline registry/workflow seed, not build caches.
+Packaging tests use synthetic inputs and disposable directories. The checks
+cover a default and a reversed read order, explicit and automatic chemistry,
+direct and in-memory processing, missing resources, damaged index files,
+probe metadata and recovery. Matrices are compared by their row and column
+labels because output order can change. The examples validate software
+behavior only. Verify results independently for your assay.
 
-| Native runner | Exact offline smoke | Read-only and non-root smoke | Real wrapper |
-| --- | --- | --- | --- |
-| xjp Linux amd64, Docker | PASS | PASS | PASS |
-| xjp Linux amd64, Podman | PASS | PASS | PASS |
-| xjp Linux amd64, Apptainer | PASS, read-only SIF | ordinary-user SIF | PASS |
-| Local ARM64, Docker | PASS | PASS | PASS, Linux-prepared resource fallback |
-| Local ARM64, Podman | PASS | PASS | PASS |
-
-Each direct matrix independently executes all 24 executable checks, the combined
-exist check and all 10 manifest tests in fresh disconnected containers. Wrapper
-checks additionally cover quoting, persistent home, real host outputs, prepared
-read-only resources, invalid roots, interruption/recovery and idempotency. Explicit
-HTTPS installation was tested with a fixed redistributable software-license file,
-not a vendor biological resource. Root-once permissions used synthetic private
-storage and two distinct ordinary UIDs.
-
-Shared-filesystem metadata drift triggers at most three complete reopens/reads;
-an unstable read is never accepted, and checksum mismatches are never retried.
-On macOS Podman, recovery fixture mutations were also performed through the guest
-on actual host binds to avoid asynchronous host-to-guest visibility artifacts.
-
-ARM64 Apptainer is **not separately validated**. Scientific production acceptance,
-complete production/vendor-resource installation, public CI/GHCR and post-publish
-Index acceptance are not claimed. This is local candidate evidence, not proof
-that the release has already been published. Full maintainer receipts are retained
-in the Hub workspace under
-`docs-for-codex/app-update-evidence/simpleaf-0.32.0-r1-20261028.MGiZsM`.
+The local candidate passed its offline manifest checks and wrapper tests
+on native amd64 with Docker, Podman and Apptainer, and on native arm64
+with Docker and Podman. The Apptainer test used a read-only SIF converted
+from the same amd64 Docker export. Additional option variants were tested
+on Docker. Site networking, filesystem support for atomic promotion and
+permission to use external vendor files remain local prerequisites.
 
 ## Citation
 

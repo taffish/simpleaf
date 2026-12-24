@@ -73,12 +73,12 @@ RUN set -eux; \
 FROM rust:${RUST_VERSION}-slim-bookworm AS piscem-builder
 
 ARG RUST_VERSION
-ARG PISCEM_VERSION=0.24.0
-ARG PISCEM_TAG=v0.24.0
-ARG PISCEM_COMMIT=b19ee697da41647d3636211dfd1c5b150661abcd
-ARG PISCEM_SOURCE_SHA256=f2c500a573d7edb14be25662fee28cf0092e25455e7e89140821f453a205d9fe
-ARG PACKED_SEQ_VERSION=5.0.0
-ARG PACKED_SEQ_SHA256=5a3a89b413dff56614047583dad3cc5c4a61ad16a436a578dfaf8c214e98734a
+ARG PISCEM_VERSION=0.26.0
+ARG PISCEM_TAG=v0.26.0
+ARG PISCEM_COMMIT=315c415df1914d4e4bda055df30dc33eaf3589d1
+ARG PISCEM_SOURCE_SHA256=88e8eef0292872902a0947e0a1a3d226291af2f818bbf5d2d54760a0ccf9a2fb
+ARG PACKED_SEQ_VERSION=5.1.1
+ARG PACKED_SEQ_SHA256=547c11b1c156bef3cd4f4c604a77b8cc898bc44b246e8dc05bc560cc893f38cf
 ARG TARGETARCH
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -99,6 +99,9 @@ RUN set -eux; \
 
 WORKDIR /tmp/piscem-build
 
+# Preserve locked features on generic x86-64. packed-seq 5.1.1 defaults to
+# rand, absent in this graph. Enable only scalar on the extra dependency.
+
 RUN set -eux; \
     curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL \
         "https://github.com/COMBINE-lab/piscem/releases/download/${PISCEM_TAG}/source.tar.gz" \
@@ -113,9 +116,9 @@ RUN set -eux; \
         cpu_mode='scalar'; \
         grep -Fx 'mimalloc = "0.1"' Cargo.toml >/dev/null; \
         if grep -F 'packed-seq = ' Cargo.toml >/dev/null; then exit 1; fi; \
-        sed -i '/^mimalloc = "0.1"$/a packed-seq = { version = "=5.0.0", features = ["scalar"] }' \
+        sed -i '/^mimalloc = "0.1"$/a packed-seq = { version = "=5.1.1", default-features = false, features = ["scalar"] }' \
             Cargo.toml; \
-        grep -Fx 'packed-seq = { version = "=5.0.0", features = ["scalar"] }' \
+        grep -Fx 'packed-seq = { version = "=5.1.1", default-features = false, features = ["scalar"] }' \
             Cargo.toml >/dev/null; \
         if sed -n '/^name = "piscem"$/,/^]$/p' Cargo.lock | \
             grep -Fx ' "packed-seq",' >/dev/null; then exit 1; fi; \
@@ -161,22 +164,22 @@ RUN set -eux; \
 
 FROM debian:12-slim AS rust-assets
 
-ARG SIMPLEAF_VERSION=0.32.0
-ARG SIMPLEAF_TAG=v0.32.0
-ARG SIMPLEAF_COMMIT=b5b151b4d87aeaad1506245beee3269d88f2c7f5
-ARG SIMPLEAF_SOURCE_SHA256=5ce35b117db0e4eca0d913d576626dbb3147601209fe6de48340a42871b9fe1b
-ARG SIMPLEAF_AMD64_SHA256=1cd6868b402b28c452b0a3a4a1ba4672cd5ad1800713a4895ebbaa68530c0d31
-ARG SIMPLEAF_ARM64_SHA256=7c8396d6859a88c0cf471cc927a342199b4be933c1042e95536234059019c30f
-ARG PISCEM_VERSION=0.24.0
-ARG PISCEM_TAG=v0.24.0
-ARG PISCEM_COMMIT=b19ee697da41647d3636211dfd1c5b150661abcd
-ARG PISCEM_SOURCE_SHA256=f2c500a573d7edb14be25662fee28cf0092e25455e7e89140821f453a205d9fe
+ARG SIMPLEAF_VERSION=0.33.0
+ARG SIMPLEAF_TAG=v0.33.0
+ARG SIMPLEAF_COMMIT=4234ee112bf9ef0514bdbb04750081abef695ee6
+ARG SIMPLEAF_SOURCE_SHA256=debfc03c62965583692024a831d3bceffae0f469ee69121433b98fc4c7dea0a6
+ARG SIMPLEAF_AMD64_SHA256=3d06320573dba7a1cf4d13e9c47ede4fde09d035712f3c1b1f1bfde64dc0e127
+ARG SIMPLEAF_ARM64_SHA256=9d3e73b1cd9ded5efb302411abe34429e3853ada0cdcb125ccc63f6d3b3494e2
+ARG PISCEM_VERSION=0.26.0
+ARG PISCEM_TAG=v0.26.0
+ARG PISCEM_COMMIT=315c415df1914d4e4bda055df30dc33eaf3589d1
+ARG PISCEM_SOURCE_SHA256=88e8eef0292872902a0947e0a1a3d226291af2f818bbf5d2d54760a0ccf9a2fb
 ARG ALEVIN_FRY_VERSION=0.19.0
 ARG ALEVIN_FRY_TAG=v0.19.0
 ARG ALEVIN_FRY_COMMIT=1117219ec9cbd070293df0a329a37d9fc44be44a
 ARG ALEVIN_FRY_SOURCE_SHA256=9e221b79b37b161fe425d63b432c01a1d85409ca1a699944fddf45c810baa1de
 ARG PROTOCOL_ESTUARY_COMMIT=3476e9fceca173cf8f31e1b921bf4d6fb409eb3c
-ARG PROTOCOL_ESTUARY_SHA256=3803492f80b36b85ff39267673f9d392032d4f862371c539949d3c50984c6a49
+ARG PROTOCOL_ESTUARY_MANIFEST_SHA256=4e85ec32d85d17cd34ea58722f2a3bba46439c0a5861a6dcd73625a213aa1061
 ARG TARGETARCH
 ARG BUILDARCH
 
@@ -191,6 +194,29 @@ RUN set -eux; \
         tar \
         xz-utils; \
     rm -rf /var/lib/apt/lists/*
+
+# The full repository archive contains a barcode translation table. Fetch only
+# the reviewed text files, including the license. If any object is unavailable,
+# recheck that commit and its text manifest before rebuilding.
+# curl --create-dirs can produce 0750 directories. Make the template tree
+# readable by ordinary container users, including callers of a read-only SIF.
+COPY docker/protocol-estuary.sha256 /opt/simpleaf/share/doc/simpleaf/protocol-estuary.sha256
+RUN set -eux; \
+    manifest=/opt/simpleaf/share/doc/simpleaf/protocol-estuary.sha256; \
+    echo "${PROTOCOL_ESTUARY_MANIFEST_SHA256}  ${manifest}" | sha256sum -c -; \
+    templates=/opt/simpleaf/home/protocol-estuary/protocol-estuary-main; \
+    mkdir -p "${templates}"; \
+    cd "${templates}"; \
+    while read -r digest path; do \
+        curl --retry 5 --retry-delay 2 --retry-all-errors -fsS --max-filesize 32768 \
+            "https://raw.githubusercontent.com/COMBINE-lab/protocol-estuary/${PROTOCOL_ESTUARY_COMMIT}/${path}" \
+            --create-dirs -o "${path}"; \
+        echo "${digest}  ${path}" | sha256sum -c -; \
+    done < "${manifest}"; \
+    test "$(find . -type f | wc -l)" -eq 18; \
+    find . -type d -exec chmod 0755 {} +; \
+    find . -type f -exec chmod 0644 {} +; \
+    install -Dm0644 LICENSE /opt/simpleaf/share/licenses/protocol-estuary/LICENSE
 
 COPY --from=alevin-fry-builder /opt/alevin-fry /opt/simpleaf
 COPY --from=piscem-builder /opt/piscem /opt/simpleaf
@@ -232,18 +258,7 @@ RUN set -eux; \
     install -Dm0644 simpleaf-source/CHANGELOG.md /opt/simpleaf/share/doc/simpleaf/CHANGELOG.md; \
     install -Dm0644 simpleaf-source/resources/chemistries.json /opt/simpleaf/home/chemistries.json; \
     test "$(sha256sum /opt/simpleaf/home/chemistries.json | awk '{print $1}')" = \
-        "85d4ec8918f971787a28f59e05a037930f0090086bd7f406cbc3fc8d145ccc35"; \
-    curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL \
-        "https://github.com/COMBINE-lab/protocol-estuary/archive/${PROTOCOL_ESTUARY_COMMIT}.tar.gz" \
-        -o protocol-estuary.tar.gz; \
-    echo "${PROTOCOL_ESTUARY_SHA256}  protocol-estuary.tar.gz" | sha256sum -c -; \
-    mkdir -p /opt/simpleaf/home/protocol-estuary/protocol-estuary-main; \
-    tar -xzf protocol-estuary.tar.gz \
-        -C /opt/simpleaf/home/protocol-estuary/protocol-estuary-main \
-        --strip-components=1; \
-    install -Dm0644 \
-        /opt/simpleaf/home/protocol-estuary/protocol-estuary-main/LICENSE \
-        /opt/simpleaf/share/licenses/protocol-estuary/LICENSE; \
+        "6e43b885f883ae5b3891866e1478cc2b60d6e9a92b4cff60cd4209efebc635e3"; \
     printf '%s\n' \
         '{' \
         '  "prog_info": {' \
@@ -273,9 +288,10 @@ RUN set -eux; \
       printf 'linux_amd64_asset_sha256=%s\n' "${SIMPLEAF_AMD64_SHA256}"; \
       printf 'linux_arm64_asset_sha256=%s\n' "${SIMPLEAF_ARM64_SHA256}"; \
       printf 'source_archive_sha256=%s\n' "${SIMPLEAF_SOURCE_SHA256}"; \
-      printf 'chemistry_registry_sha256=85d4ec8918f971787a28f59e05a037930f0090086bd7f406cbc3fc8d145ccc35\n'; \
+      printf 'chemistry_registry_sha256=6e43b885f883ae5b3891866e1478cc2b60d6e9a92b4cff60cd4209efebc635e3\n'; \
       printf 'protocol_estuary_commit=%s\n' "${PROTOCOL_ESTUARY_COMMIT}"; \
-      printf 'protocol_estuary_archive_sha256=%s\n' "${PROTOCOL_ESTUARY_SHA256}"; \
+      printf 'protocol_estuary_manifest_sha256=%s\n' "${PROTOCOL_ESTUARY_MANIFEST_SHA256}"; \
+      printf 'protocol_estuary_content=18 text files only\n'; \
       printf 'piscem_version=%s\n' "${PISCEM_VERSION}"; \
       printf 'piscem_commit=%s\n' "${PISCEM_COMMIT}"; \
       printf 'piscem_runtime_source=official source archive build\n'; \
@@ -289,7 +305,7 @@ RUN set -eux; \
       printf 'build_arch=%s\n' "${BUILDARCH}"; \
       printf 'upstream_license=BSD-3-Clause\n'; \
       printf 'bundled_database=none\n'; \
-      printf 'runtime_network_required=no_for_local_index_quant_and_workflow_inputs\n'; \
+      printf 'runtime_network_required=depends on resources and workflow commands\n'; \
     } > /opt/simpleaf/share/doc/simpleaf/source.txt; \
     rm -rf /tmp/simpleaf-build
 
@@ -378,8 +394,8 @@ RUN set -eux; \
 
 FROM python:${PYTHON_VERSION}-slim-bookworm
 
-ARG SIMPLEAF_VERSION=0.32.0
-ARG PISCEM_VERSION=0.24.0
+ARG SIMPLEAF_VERSION=0.33.0
+ARG PISCEM_VERSION=0.26.0
 ARG ALEVIN_FRY_VERSION=0.19.0
 ARG MACS3_VERSION=3.0.4
 ARG TARGETARCH
@@ -431,6 +447,7 @@ COPY src/resource_validation.py /opt/simpleaf/share/resource_validation.py
 COPY docker/simpleaf-resources.py /opt/simpleaf/bin/simpleaf-resources
 COPY docker/simpleaf-entry.sh /opt/simpleaf/entry/simpleaf
 COPY docker/test-resources.py /opt/simpleaf/share/testdata/test-resources.py
+COPY docker/THIRD-PARTY-NOTICES.txt /opt/simpleaf/share/licenses/THIRD-PARTY-NOTICES.txt
 
 RUN set -eux; \
     chmod 0755 /opt/simpleaf/entry /opt/simpleaf/entry/simpleaf /opt/simpleaf/bin/simpleaf-resources; \

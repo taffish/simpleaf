@@ -74,7 +74,7 @@ def install(args, rec):
     if root == Path("/") or root == Path.home() or not root.name:
         raise ValueError("choose a dedicated versioned resource directory")
     parent, physical = ensure_parent(root.parent)
-    rootfd = lockfd = stagefd = None
+    rootfd = lockfd = privatefd = stagefd = None
     stage = None
     promoted = False
     old_umask = os.umask(0o022)
@@ -107,10 +107,17 @@ def install(args, rec):
         if free < rec["size"] + 64 * 1024 * 1024:
             raise ValueError("insufficient space for payload plus 64 MiB reserve")
         same_location(parent, physical)
-        stage = "." + root.name + ".simpleaf-stage-" + uuid.uuid4().hex
-        # Never clean a pre-existing stage. Keep this attempt on any failure for diagnostics.
-        os.mkdir(stage, 0o700, dir_fd=parent)
-        stagefd = open_dir(stage, parent)
+        # The outer directory stays private even if killed during promotion.
+        # Only its complete inner member will ever cross the visibility boundary.
+        name = "." + root.name + ".simpleaf-stage-" + uuid.uuid4().hex
+        os.mkdir(name, 0o700, dir_fd=parent)
+        stage = name
+        privatefd = open_dir(stage, parent)
+        st = os.fstat(privatefd)
+        if st.st_uid != os.geteuid() or stat.S_IMODE(st.st_mode) & 0o777 != 0o700:
+            raise ValueError("storage must support private staging directories (0700)")
+        os.mkdir("member", 0o700, dir_fd=privatefd)
+        stagefd = open_dir("member", privatefd)
         print("SIMPLEAF_RESOURCE_STAGE preparing " + str(physical / stage), flush=True)
         if args.source:
             source = args.source.resolve(strict=True)
@@ -166,21 +173,25 @@ def install(args, rec):
         verify_fd(rootfd, allow_empty=True)
         os.fchmod(stagefd, 0o755)
         print("SIMPLEAF_RESOURCE_STAGE promoting " + rec["id"], flush=True)
-        rename_no_replace(parent, stage, rootfd, rec["id"])
+        rename_no_replace(privatefd, "member", rootfd, rec["id"])
         promoted = True
         os.fsync(rootfd)
         verify_fd(rootfd)
+        # Never recurse or remove an older attempt. A late error can leave
+        # an empty private directory alongside the already published member.
+        same_location(privatefd, physical / stage)
+        os.rmdir(stage, dir_fd=parent)
         print("SIMPLEAF_RESOURCE_READY " + str(root / rec["id"]), flush=True)
     finally:
         try:
             if stage is not None and not promoted:
                 try:
                     print("SIMPLEAF_RESOURCE_DIAGNOSTICS retained " + str(physical / stage) +
-                          "; retry uses a fresh stage; no old files are deleted", file=sys.stderr, flush=True)
+                          "; check the target before retrying; no old files are deleted", file=sys.stderr, flush=True)
                 except OSError:
                     pass  # A closed diagnostics pipe must not keep the installation lock held.
         finally:
-            for fd in (stagefd, rootfd, lockfd, parent):
+            for fd in (stagefd, privatefd, rootfd, lockfd, parent):
                 if fd is not None:
                     os.close(fd)
             os.umask(old_umask)
