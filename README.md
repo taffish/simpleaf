@@ -7,27 +7,27 @@ resource installer. This is a tool, not a scientific acceptance workflow.
 
 ## Identity and contents
 
-- Run `taf-simpleaf` from tool package `0.33.0-r1`.
-- The image is `ghcr.io/taffish/simpleaf:0.33.0-r1`.
-- [Upstream v0.33.0](https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.33.0):
-  commit `4234ee112bf9ef0514bdbb04750081abef695ee6`.
+- Run `taf-simpleaf` from tool package `0.34.0-r1`.
+- The image is `ghcr.io/taffish/simpleaf:0.34.0-r1`.
+- [Upstream v0.34.0](https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.34.0):
+  commit `766bc6ae26b8a3f101ba6a4f3b660a239f6ed54b`.
 - Native Linux amd64/arm64; CPU only.
 - Packaging Apache-2.0; Simpleaf/piscem/alevin-fry/MACS3 retain BSD-3-Clause.
 
 | Component | Fixed version / identity |
 | --- | --- |
-| Simpleaf | 0.33.0, official architecture-specific binaries |
+| Simpleaf | 0.34.0, official architecture-specific binaries |
 | piscem | 0.26.0, source commit `315c415df1914d4e4bda055df30dc33eaf3589d1` |
-| alevin-fry | 0.19.0, source commit `1117219ec9cbd070293df0a329a37d9fc44be44a`; official zstd feature |
+| alevin-fry | 0.21.0, source commit `6a393dbe4f9abe0a8fc075e4d0aeb7c08f8abc8e`; official zstd feature |
 | MACS3 | 3.0.4, fixed PyPI source, pinned Python dependencies |
-| Chemistry registry | v0.33.0 source snapshot with SHA256 `6e43b885f883ae5b3891866e1478cc2b60d6e9a92b4cff60cd4209efebc635e3` |
+| Chemistry registry | v0.34.0 source snapshot with SHA256 `6e43b885f883ae5b3891866e1478cc2b60d6e9a92b4cff60cd4209efebc635e3` |
 | Protocol estuary | [18 text files](docker/protocol-estuary.sha256) from `3476e9fceca173cf8f31e1b921bf4d6fb409eb3c`, including templates and license |
 
 | Simpleaf release archive | SHA256 |
 | --- | --- |
-| Linux amd64 | `3d06320573dba7a1cf4d13e9c47ede4fde09d035712f3c1b1f1bfde64dc0e127` |
-| Linux arm64 | `9d3e73b1cd9ded5efb302411abe34429e3853ada0cdcb125ccc63f6d3b3494e2` |
-| Source | `debfc03c62965583692024a831d3bceffae0f469ee69121433b98fc4c7dea0a6` |
+| Linux amd64 | `a56f7a1a1711ae823bd6ae89fe7e37e494395fce51da3926fb2aead379802a51` |
+| Linux arm64 | `b4c4a103f25a5cb9ebffd8e60ae08b607a621ccc07dfa917bd5dffdc24920c70` |
+| Source | `770543a6c4c7443d1ee82a87bdb31510b4224a647a687813de3ec7564969b44b` |
 
 Source-built piscem/alevin-fry use Rust 1.96.0 and locked dependencies. The
 amd64 build enables only the scalar feature on the extra locked packed-seq
@@ -39,12 +39,12 @@ Base tags and apt/Cargo/PyPI availability can drift: pins/checksums verify ident
 not permanent availability. Missing assets require reviewed source/dependency
 repair, not refreshed hashes or weakened tests.
 
-See [new dependency notices](docker/THIRD-PARTY-NOTICES.txt) for tussl-chemistry
+See [dependency notices](docker/THIRD-PARTY-NOTICES.txt) for tussl-chemistry
 0.1.0 (Apache-2.0), seqproc 0.2.0 and piscem-rs 0.14.0 (BSD-3-Clause), and
 packed-seq 5.1.1 (MIT). The image includes these notices under
 `/opt/simpleaf/share/licenses`. Tussl includes limited NCBI RefSeq and GENCODE
 44 sequences for recognition. Supply the reference for your own analysis.
-[The other updated library licenses](docs/dependency-licenses.txt) cover roers
+[Additional library licenses](docs/dependency-licenses.txt) cover roers
 0.6.0, grangers 0.7.0, af-anndata 0.6.0, anndata 0.9.0 and polars 0.55.2.
 
 ## Scope and migration
@@ -54,7 +54,7 @@ quantification, multiplex/Flex, ATAC index/process with MACS3, chemistry
 management, inspect/set-paths/refresh, Jsonnet workflows and native AnnData output.
 Custom workflows can name executables outside this image; inspect them first.
 
-- 0.31–0.33 require piscem >=0.24.0 and alevin-fry >=0.19.0 for RAD v2.
+- 0.31–0.34 require piscem >=0.24.0 and alevin-fry >=0.19.0 for RAD v2.
   Rebuild earlier indexes from source inputs in a new directory. This package
   uses piscem 0.26.0 for in-memory seqproc support. Keep its new
   `piscem_idx.checksums.json` with the other index files. On an integrity
@@ -67,8 +67,8 @@ Custom workflows can name executables outside this image; inspect them first.
   and check the exit status, final logs, labels and matrix contents. Matrix
   order can vary across runs. Match barcodes and feature labels before
   comparing counts.
-- Reinstall fixed resources under a new 0.33.0 root. Automatic discovery skips
-  the previous version's location. Explicit use of a 0.32.0 inventory fails
+- Reinstall fixed resources under a new 0.34.0 root. Automatic discovery skips
+  the previous version's location. Explicit use of a 0.33.0 inventory fails
   its version check. Keep the old root and its notices intact.
 - Flex defaults to per-probe counting before gene aggregation and excluded-probe
   decoys. Counts can change. `--gene-level --excluded-probes ignore` requests the
@@ -123,8 +123,49 @@ explicit `--cell-bc-list`, `--sample-bc-list`, `--probe-set` or prebuilt
 `--index` and map. `--samples` selects registry IDs, not an arbitrary replacement.
 
 Outputs include index metadata, RAD mappings, correction plans, matrices and
-labels, optional AnnData/Parquet/probe matrices, ATAC fragments/peaks and provenance
-logs. Tiny success proves packaging behavior, not biological accuracy.
+labels, optional AnnData, Parquet, probe matrices and cell calls, ATAC
+fragments or peaks, and provenance logs. Tiny success proves packaging behavior, not biological accuracy.
+
+### Optional cell calling in 0.34.0
+
+With `--call-cells`, `quant` and `multiplex-quant` run alevin-fry after
+quantification. The previous 0.19.0 companion lacks this stage. The bundled
+[alevin-fry 0.21.0](https://github.com/COMBINE-lab/alevin-fry/releases/tag/v0.21.0)
+supports all eleven options. An old writable home may still point to older
+tools. Start a fresh home and check `taf-simpleaf simpleaf inspect` and
+`taf-simpleaf alevin-fry call-cells --help`.
+Use `--unfiltered-pl` for `quant`. In the example above, replace
+`--explicit-pl barcodes.txt` with `--unfiltered-pl unfiltered.txt` using the
+appropriate unfiltered list. Add `--call-cells --anndata-out` and choose a
+new output directory. For multiplex runs keep the required cell and sample
+inputs. Every `--call-cells-*` option requires `--call-cells`.
+
+- `--call-cells-method` selects `joint` (the bundled default), `emptydrops`
+  or `zipf-bhatt`. See the native help for method-specific behavior.
+- `--call-cells-fdr`, `--call-cells-min-rescue-umis` and
+  `--call-cells-min-rescue-h2` set rescue thresholds.
+  `--call-cells-no-prune` and `--call-cells-no-rescue` disable those steps.
+  `--call-cells-no-per-sample` disables automatic sample stratification.
+- `--call-cells-use-nuclear-fraction` requires USA counts to have an effect.
+  Check `usa_mode` and `summary.nuclear_fraction_used` in `call_cells.json`.
+  A recorded request alone does not establish use. Even a small USA
+  matrix can skip the relevant pruning and rescue paths.
+- `--call-cells-force` overrides the protection against prefiltered input.
+  It cannot restore missing rows. Review warnings even on success.
+
+Check `af_call_cells/cell_calls.tsv` (the `IsCell` column),
+`called_barcodes.txt` and `call_cells.json` under the same directory.
+`--call-cells-write-filtered-mtx` writes the selected rows under
+`af_call_cells/alevin/`. `--anndata-out` also enables that matrix and
+keeps the original `af_quant/alevin/quants.h5ad`. With called rows it adds
+`af_call_cells/alevin/quants.h5ad`. Probe-level AnnData, when requested,
+stays with the original quantification. Zero calls skip filtered AnnData
+conversion. Reusing an output directory can leave a stale H5AD in place.
+
+Check the exit status, call count, warnings and output paths in
+`simpleaf_quant_log.json` or `simpleaf_multiplex_quant_info.json`. A failed
+late stage can leave the original H5AD and an early multiplex report.
+Preserve the partial output for diagnosis and retry in a new directory.
 
 ### Chemistry detection and in-memory processing
 
@@ -164,12 +205,12 @@ permit list and a chemistry detection directory serve different purposes.
 Without an explicit directory, detection can fetch **all missing required
 lists** from providers or mirrors, check normalized downloads, reuse local files
 and create `.packed` caches in `$ALEVIN_FRY_HOME/tchem_whitelists/`. Read the
-[exact sources and fallback rules](https://github.com/COMBINE-lab/simpleaf/blob/4234ee112bf9ef0514bdbb04750081abef695ee6/src/utils/tchem_utils.rs)
+[exact sources and fallback rules](https://github.com/COMBINE-lab/simpleaf/blob/766bc6ae26b8a3f101ba6a4f3b660a239f6ed54b/src/utils/tchem_utils.rs)
 before allowing access. Controlled environments should prepare verified local
 files and keep networking off. Complex layouts additionally need the writable
 home described below, even with an explicit detection directory. Simpleaf
 materializes its bundled scripts under `seqproc/` and per-segment resources
-under `plist/`. Check the [matching chemistry entry](https://github.com/COMBINE-lab/simpleaf/blob/4234ee112bf9ef0514bdbb04750081abef695ee6/resources/chemistries.json)
+under `plist/`. Check the [matching chemistry entry](https://github.com/COMBINE-lab/simpleaf/blob/766bc6ae26b8a3f101ba6a4f3b660a239f6ed54b/resources/chemistries.json)
 for each script, URL, checksum, extraction and map type. Previously cached
 files can be reused without rechecking their identity. Independently verify
 them or start a clean, separate home. The native downloader contacts the
@@ -328,12 +369,12 @@ Supply the full notice separately. Exact size is mandatory, not guessed.
 ```sh
 mkdir -p resources
 TAFFISH_SIMPLEAF_RESOURCE_AUTO_MOUNT=0 taf-simpleaf simpleaf-resources \
-  --resource-root resources/0.33.0 --recipe recipe.json \
+  --resource-root resources/0.34.0 --recipe recipe.json \
   --source authorized-file.txt --license-file LICENSE.txt \
   --confirm-license --dry-run
 # Review the plan, then repeat without --dry-run.
 TAFFISH_SIMPLEAF_RESOURCE_AUTO_MOUNT=0 taf-simpleaf simpleaf-resources \
-  --resource-root resources/0.33.0 --verify
+  --resource-root resources/0.34.0 --verify
 ```
 
 Dry-run lists identity/source/size/terms/space with no writes or network.
@@ -347,7 +388,7 @@ If installation fails or stops, check the stage and target before retrying.
 
 - Lock or space checks can fail before staging. The root may still be empty.
 - During preparation and promotion, unpublished files stay inside a private
-  `.0.33.0.simpleaf-stage-*` directory (0700) next to the root. The helper
+  `.0.34.0.simpleaf-stage-*` directory (0700) next to the root. The helper
   atomically moves only the complete inner member into the root without
   replacing anything. Bind the parent once. A separate mount at the root
   can prevent that rename even on the same device.
@@ -371,9 +412,9 @@ space and need deliberate review. No general cache/stage cleaner is supplied.
 
 Automatic discovery searches in this order.
 
-1. `~/.local/share/taffish/resources/simpleaf/0.33.0`
-2. `/usr/local/share/taffish/resources/simpleaf/0.33.0`
-3. `/opt/taffish/resources/simpleaf/0.33.0`
+1. `~/.local/share/taffish/resources/simpleaf/0.34.0`
+2. `/usr/local/share/taffish/resources/simpleaf/0.34.0`
+3. `/opt/taffish/resources/simpleaf/0.34.0`
 
 Installation requires an explicit root. An administrator can install once with
 `--system-wide` when recipes permit sharing, into a directory they own and users
@@ -402,7 +443,7 @@ export TAFFISH_DOCKER_RUN_ARGS="--volume='$P:/resource-install'"
 export TAFFISH_PODMAN_RUN_ARGS="--volume='$P:/resource-install'"
 export TAFFISH_APPTAINER_RUN_ARGS="--bind='$P:/resource-install'"
 TAFFISH_SIMPLEAF_RESOURCE_AUTO_MOUNT=0 taf-simpleaf simpleaf-resources \
-  --resource-root /resource-install/0.33.0 --recipe recipe.json \
+  --resource-root /resource-install/0.34.0 --recipe recipe.json \
   --source authorized-file.txt --license-file LICENSE.txt \
   --confirm-license --system-wide
 unset TAFFISH_DOCKER_RUN_ARGS TAFFISH_PODMAN_RUN_ARGS TAFFISH_APPTAINER_RUN_ARGS
@@ -481,9 +522,12 @@ supported Linux storage; do not weaken atomicity.
 Packaging tests use synthetic inputs and disposable directories. The checks
 cover a default and a reversed read order, explicit and automatic chemistry,
 direct and in-memory processing, missing resources, damaged index files,
-probe metadata and recovery. Matrices are compared by their row and column
-labels because output order can change. The examples validate software
-behavior only. Verify results independently for your assay.
+probe metadata, filtered output and recovery. Matrices are compared by
+their row and column
+labels because output order can change. A separate reader checks both
+raw and filtered H5AD data against the exported matrices and compares
+molecule tables with the corresponding labels and counts. The examples
+validate software behavior only. Verify results independently for your assay.
 
 The local candidate passed its offline manifest checks and wrapper tests
 on native amd64 with Docker, Podman and Apptainer, and on native arm64

@@ -5,9 +5,9 @@ SIMPLEAF=/opt/simpleaf/bin/simpleaf
 PISCEM=/opt/simpleaf/bin/piscem
 ALEVIN_FRY=/opt/simpleaf/bin/alevin-fry
 MACS3=/opt/simpleaf/macs3/bin/macs3
-EXPECTED_SIMPLEAF=0.33.0
+EXPECTED_SIMPLEAF=0.34.0
 EXPECTED_PISCEM=0.26.0
-EXPECTED_ALEVIN_FRY=0.19.0
+EXPECTED_ALEVIN_FRY=0.21.0
 EXPECTED_MACS3=3.0.4
 MODE=${1:-}
 TMP_ROOT=${2:-/tmp}
@@ -83,27 +83,27 @@ version_checks() {
 identity_check() {
     version_checks
     RUST_LOG=warn "$SIMPLEAF" inspect >"${TMP_ROOT%/}/simpleaf-inspect-$$.json" 2>&1
-    grep -F '"simpleaf_version": "0.33.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
+    grep -F '"simpleaf_version": "0.34.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
     grep -F '"version": "0.26.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
-    grep -F '"version": "0.19.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
+    grep -F '"version": "0.21.0"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
     grep -F '"version": "3.0.4"' "${TMP_ROOT%/}/simpleaf-inspect-$$.json" >/dev/null
-    grep -Fx 'upstream_commit=4234ee112bf9ef0514bdbb04750081abef695ee6' \
+    grep -Fx 'upstream_commit=766bc6ae26b8a3f101ba6a4f3b660a239f6ed54b' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'linux_amd64_asset_sha256=3d06320573dba7a1cf4d13e9c47ede4fde09d035712f3c1b1f1bfde64dc0e127' \
+    grep -Fx 'linux_amd64_asset_sha256=a56f7a1a1711ae823bd6ae89fe7e37e494395fce51da3926fb2aead379802a51' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'linux_arm64_asset_sha256=9d3e73b1cd9ded5efb302411abe34429e3853ada0cdcb125ccc63f6d3b3494e2' \
+    grep -Fx 'linux_arm64_asset_sha256=b4c4a103f25a5cb9ebffd8e60ae08b607a621ccc07dfa917bd5dffdc24920c70' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'source_archive_sha256=debfc03c62965583692024a831d3bceffae0f469ee69121433b98fc4c7dea0a6' \
+    grep -Fx 'source_archive_sha256=770543a6c4c7443d1ee82a87bdb31510b4224a647a687813de3ec7564969b44b' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
     grep -Fx 'chemistry_registry_sha256=6e43b885f883ae5b3891866e1478cc2b60d6e9a92b4cff60cd4209efebc635e3' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
     grep -Fx 'protocol_estuary_commit=3476e9fceca173cf8f31e1b921bf4d6fb409eb3c' \
         /opt/simpleaf/share/doc/simpleaf/source.txt >/dev/null
-    grep -Fx 'upstream_version=0.19.0' \
+    grep -Fx 'upstream_version=0.21.0' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
-    grep -Fx 'upstream_commit=1117219ec9cbd070293df0a329a37d9fc44be44a' \
+    grep -Fx 'upstream_commit=6a393dbe4f9abe0a8fc075e4d0aeb7c08f8abc8e' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
-    grep -Fx 'source_archive_sha256=9e221b79b37b161fe425d63b432c01a1d85409ca1a699944fddf45c810baa1de' \
+    grep -Fx 'source_archive_sha256=0b2aea10f10feae7722a990e6e37f99e4aad49d00fb0fd3ab7861f1ac53b894a' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
     grep -Fx 'runtime_source=official source archive build' \
         /opt/simpleaf/share/doc/alevin-fry/source.txt >/dev/null
@@ -181,6 +181,10 @@ interfaces_check() {
     check_help '--probe-csv' "$SIMPLEAF" index
     check_help '--tmp-dir' "$SIMPLEAF" index
     check_help '--ram-limit-gib' "$SIMPLEAF" index
+    check_help '--call-cells-method' "$SIMPLEAF" quant
+    check_help '--call-cells-force' "$SIMPLEAF" multiplex-quant
+    check_help '--method' "$ALEVIN_FRY" call-cells
+    check_help '--write-filtered-mtx' "$ALEVIN_FRY" call-cells
     check_help '--anndata-out' "$SIMPLEAF" quant
     check_help '--decoder' "$SIMPLEAF" quant
     check_help '--thread-policy' "$SIMPLEAF" quant

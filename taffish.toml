@@ -1,7 +1,7 @@
 [package]
 name = "simpleaf"
 kind = "tool"
-version = "0.33.0"
+version = "0.34.0"
 release = 1
 license = "Apache-2.0"
 main = "src/main.taf"
@@ -17,7 +17,7 @@ pipe = true
 command_mode = true
 
 [container]
-image = "ghcr.io/taffish/simpleaf:0.33.0-r1"
+image = "ghcr.io/taffish/simpleaf:0.34.0-r1"
 dockerfile = "docker/Dockerfile"
 build_platforms = "linux/amd64,linux/arm64"
 
@@ -25,7 +25,7 @@ build_platforms = "linux/amd64,linux/arm64"
 domain = "bio"
 categories = ["single-cell", "single-nucleus", "transcriptomics", "chromatin-accessibility", "workflow"]
 keywords = ["simpleaf", "piscem", "alevin-fry", "MACS3", "scRNA-seq", "snRNA-seq", "scATAC-seq", "10x", "barcode", "UMI", "quantification", "multiplex"]
-description = "Simpleaf 0.33.0 with piscem 0.26.0, alevin-fry 0.19.0 with zstd, MACS3, chemistry detection, in-memory seqproc, versioned shared resources and Flex probe-level AnnData output."
+description = "Simpleaf 0.34.0 with piscem 0.26.0, alevin-fry 0.21.0 with zstd, MACS3, optional cell calling, filtered AnnData output, chemistry detection, in-memory seqproc, versioned resources and Flex probe matrices."
 
 [upstream]
 name = "simpleaf"
@@ -33,10 +33,10 @@ type = "github"
 repo = "COMBINE-lab/simpleaf"
 homepage = "https://combine-lab.github.io/simpleaf/"
 manual = "https://combine-lab.github.io/simpleaf/"
-release_url = "https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.33.0"
-downloads = "https://github.com/COMBINE-lab/simpleaf/releases/download/v0.33.0/simpleaf-x86_64-unknown-linux-gnu.tar.xz; https://github.com/COMBINE-lab/simpleaf/releases/download/v0.33.0/simpleaf-aarch64-unknown-linux-gnu.tar.xz; https://github.com/COMBINE-lab/simpleaf/releases/download/v0.33.0/source.tar.gz"
-version = "0.33.0"
-commit = "4234ee112bf9ef0514bdbb04750081abef695ee6"
+release_url = "https://github.com/COMBINE-lab/simpleaf/releases/tag/v0.34.0"
+downloads = "https://github.com/COMBINE-lab/simpleaf/releases/download/v0.34.0/simpleaf-x86_64-unknown-linux-gnu.tar.xz; https://github.com/COMBINE-lab/simpleaf/releases/download/v0.34.0/simpleaf-aarch64-unknown-linux-gnu.tar.xz; https://github.com/COMBINE-lab/simpleaf/releases/download/v0.34.0/source.tar.gz"
+version = "0.34.0"
+commit = "766bc6ae26b8a3f101ba6a4f3b660a239f6ed54b"
 license = "BSD-3-Clause"
 description = "A Rust framework that orchestrates reference construction, piscem mapping, alevin-fry quantification, multiplex assays, scATAC-seq processing, chemistry registries, and reusable workflows."
 watch = "tags"

@@ -1,4 +1,4 @@
-Bundled dependency notices for simpleaf 0.33.0 and piscem 0.26.0.
+Bundled dependency notices for simpleaf 0.34.0 and piscem 0.26.0.
 The license and notice texts below come from their locked crate archives.
 
 ======================================================================

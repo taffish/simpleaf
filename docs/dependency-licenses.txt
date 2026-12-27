@@ -1,4 +1,4 @@
-Notices for updated libraries in the official Simpleaf 0.33.0 binary.
+Notices for updated libraries in the official Simpleaf 0.34.0 binary.
 These texts are from the matching Cargo.lock crate archives.
 
 ======================================================================
