@@ -8,6 +8,16 @@ simpleaf generates count matrices from single-cell RNA sequencing reads and proc
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+Simpleaf 0.34.0 defaults to `simpleaf` for single-cell data processing. Select a program by name after the launcher.
+
+- **Mapping and quantification** — `piscem` 0.26.0 and `alevin-fry` 0.21.0 are included.
+- **Peak calling** — `macs3` 3.0.4 is included.
+- **Resources** — `simpleaf-resources` manages separately supplied files and can download authorized resources. Supply your own reference and permitted barcode and probe files.
+
+Networking is disabled by default. When enabled, even chemistry previews can download files. A successful `chemistry refresh --dry-run` deletes the entire `plist_dryrun` directory. Work in a disposable copy because cleanup can remove active files.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
