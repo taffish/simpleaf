@@ -2,9 +2,14 @@
 
 simpleaf generates count matrices from single-cell RNA sequencing reads and processes single-cell ATAC data.
 
-> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
+simpleaf is developed by the [simpleaf project](https://combine-lab.github.io/simpleaf/). [TAFFISH](https://taffish.com) maintains this package and its container images.
 
-**TAFFISH Tool** · `simpleaf` · `0.34.0-r1` · [Upstream](https://combine-lab.github.io/simpleaf/) · [TAFFISH Hub](https://taffish.github.io/en/apps/simpleaf/0.34.0-r1/)
+> If you find TAFFISH useful in your research, please [cite our paper](https://doi.org/10.1093/bioinformatics/btag825).
+
+**TAFFISH Tool** · `simpleaf` · `0.34.0-r1`
+
+📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/simpleaf/0.34.0-r1/).\
+📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/simpleaf) and [GHCR](https://github.com/taffish/simpleaf/pkgs/container/simpleaf).
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
