@@ -8,7 +8,7 @@ simpleaf is developed by the [simpleaf project](https://combine-lab.github.io/si
 
 **TAFFISH Tool** · `simpleaf` · `0.34.0-r1`
 
-📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/simpleaf/0.34.0-r1/).\
+📖 **Usage guide** — See how to install and use this version on [TAFFISH Hub](https://taffish.github.io/en/apps/simpleaf/0.34.0-r1/).\
 📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/simpleaf) and [GHCR](https://github.com/taffish/simpleaf/pkgs/container/simpleaf).
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
